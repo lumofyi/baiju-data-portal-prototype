@@ -43,7 +43,7 @@ describe("浏览器端到端", () => {
   }
 
   async function login(page, name, password = harness.PASSWORD) {
-    await page.goto(harness.baseUrl + "/");
+    await page.goto(harness.baseUrl + "/#/analysis");
     await page.fill('#gatewayLoginForm input[name="name"]', name);
     await page.fill('#gatewayLoginForm input[name="password"]', password);
     await page.click("#gatewayLoginBtn");

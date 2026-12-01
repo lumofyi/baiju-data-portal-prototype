@@ -575,6 +575,8 @@
     refreshTick.value;
     const me = loginUser();
     if (!me) return true;
+    // 工作台是每个人的默认首页，不受菜单授权控制（里面只展示本人有权限的看板）
+    if (menu === "工作台") return true;
     return effectiveViewMenus(me).has(menu);
   }
 

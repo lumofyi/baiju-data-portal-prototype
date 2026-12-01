@@ -9,6 +9,8 @@
   "page-analysis-workbench.js",
   "page-topbar.js",
   "page-head.js",
+  "board-view.js",
+  "page-home.js",
   "page-data-board.js",
   "page-board-management.js",
   "page-business-lines.js",

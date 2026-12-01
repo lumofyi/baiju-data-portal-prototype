@@ -18,6 +18,7 @@
    * menu：访问所需的菜单权限（详情页继承所属菜单；缺省为 page 本身）
    */
   const ROUTES = [
+    { page: "工作台", path: "/home" },
     { page: "灵犀智析", path: "/analysis" },
     { page: "数据看板", path: "/dashboard" },
     { page: "数据看板", path: "/dashboard/:board", optional: true },
@@ -59,7 +60,7 @@
     { page: "菜单管理", path: "/system/menus" }
   ].map(route => ({ ...route, segments: route.path.split("/").filter(Boolean), params: route.path.split("/").filter(part => part[0] === ":").map(part => part.slice(1)) }));
 
-  const DEFAULT_PAGE = "灵犀智析";
+  const DEFAULT_PAGE = "工作台";
   const PAGE_NAMES = new Set(ROUTES.map(route => route.page));
 
   function routesOfPage(page) { return ROUTES.filter(route => route.page === page); }

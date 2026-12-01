@@ -1,6 +1,7 @@
 
     (() => {
       const simpleNav = [
+        { group: "工作台", icon: "home", items: [{ name: "工作台" }] },
         { group: "灵犀智析", icon: "analysis", badge: "5.0", items: [{ name: "灵犀智析", badge: "5.0" }] },
         { group: "数据看板", icon: "dashboard", items: [{ name: "数据看板", badge: "5.0" }] },
         { group: "数据服务", icon: "gateway", items: [{ name: "人群包管理" }, { name: "数据开放平台" }] },
@@ -1533,6 +1534,7 @@
       let openGroupActionIndex = null;
 
       const pageMeta = {
+        "工作台": ["工作台", "你的个人首页：常看的看板直接打开，也可以直接问 AI。", ""],
         "灵犀智析": ["灵犀智析", "通过对话或飞书机器人发起数据分析，仅可分析你有权限的数据表。", ""],
         "数据告警": ["数据告警", "选择监控表与字段配置告警规则、通知模版与飞书推送通道，支持实时或定时触发与重复通知控制。", "新建告警"],
         "Skill 配置": ["Skill 配置", "管理可用于灵犀智析和飞书机器人的分析 skill：所属业务线、提示词、版本与用户灰度；系统按用户的问题自动动态加载 Skill。", "上传 Skill"],
@@ -1592,7 +1594,7 @@
       let apiManagePageSize = 10;
       let activeAssetServiceStatus = "启用";
       let activeApiStatus = "启用";
-      const simpleTabs = [{ name: "灵犀智析", page: "灵犀智析", icon: "analysis", closable: false }];
+      const simpleTabs = [{ name: "工作台", page: "工作台", icon: "home", closable: false }, { name: "灵犀智析", page: "灵犀智析", icon: "analysis", closable: false }];
       const nav = document.getElementById("nav");
       const pageTitle = document.getElementById("pageTitle");
       const pageSubtitle = document.getElementById("pageSubtitle");
@@ -1723,6 +1725,7 @@
       }
 
       function pageIcon(page) {
+        if (page === "工作台") return "home";
         if (page === "灵犀智析") return "analysis";
         if (page === "数据看板" || page === "Quick BI 展示") return "dashboard";
         if (page === "看板管理") return "asset";
@@ -1749,6 +1752,7 @@
           permission: { default: "assets/nav-permission-default.svg", active: "assets/nav-permission-active.svg" },
           system: { default: "assets/nav-system-default.svg", active: "assets/nav-system-active.svg" },
           alert: { default: "assets/nav-alert-default.svg", active: "assets/nav-alert-active.svg" },
+          home: { default: "assets/nav-home-default.svg", active: "assets/nav-home-active.svg" },
           analysis: { default: "assets/nav-analysis-default.svg", active: "assets/nav-analysis-active.svg" },
           ai: { default: "assets/nav-ai-default.svg", active: "assets/nav-ai-active.svg" },
           toolbox: { default: "assets/nav-toolbox-default.svg", active: "assets/nav-toolbox-active.svg" },
@@ -1823,7 +1827,7 @@
         pageSubtitle.textContent = meta[1];
         primaryAction.textContent = meta[2];
         primaryAction.classList.toggle("hidden", !meta[2]);
-        if (!["Quick BI 展示", "新增API", "新建人群包", "维表数据维护", "表详情", "Skill 详情", "知识库详情"].includes(page)) upsertTab({ name: meta[0], page, icon: pageIcon(page), closable: page !== "数据看板" });
+        if (!["Quick BI 展示", "新增API", "新建人群包", "维表数据维护", "表详情", "Skill 详情", "知识库详情"].includes(page)) upsertTab({ name: meta[0], page, icon: pageIcon(page), closable: page !== "数据看板" && page !== "工作台" });
         tabsBar.innerHTML = simpleTabs.map(tab => `
           <button class="tab ${tab.page === page && (!Object.prototype.hasOwnProperty.call(tab, "boardIndex") || activeBoard.name === tab.name) ? "active" : ""}" data-simple-tab="${safeText(tab.name)}">
             <img class="nav-icon ${tab.icon}" src="${navIconPath(tab.icon, tab.page === page)}" alt="" aria-hidden="true" /><span>${safeText(tab.name)}</span>
@@ -3267,6 +3271,7 @@
         document.getElementById("boardTitleSearch")?.classList.add("hidden");
         renderSimpleNav();
         dashboardView.classList.add("hidden");
+        document.getElementById("homeView")?.classList.toggle("hidden", page !== "工作台");
         document.getElementById("analysisWorkbenchView")?.classList.toggle("hidden", page !== "灵犀智析");
         document.getElementById("alertManagementView")?.classList.toggle("hidden", page !== "数据告警");
         document.getElementById("skillManagementView")?.classList.toggle("hidden", page !== "Skill 配置");
@@ -3332,6 +3337,7 @@
         tabsBar.innerHTML = "";
         document.getElementById("sidebar").classList.add("hidden");
         dashboardView.classList.add("hidden");
+        document.getElementById("homeView")?.classList.add("hidden");
         document.getElementById("analysisWorkbenchView")?.classList.add("hidden");
         document.getElementById("alertManagementView")?.classList.add("hidden");
         document.getElementById("skillManagementView")?.classList.add("hidden");
@@ -3645,9 +3651,8 @@
       // 旧版 #page=中文页面名 链接仍可打开，并会被改写成新地址。
       try {
         const rawHash = location.hash && location.hash !== "#" ? location.hash : "";
-        const lastRoute = localStorage.getItem("portalLastRoute") || "";
-        const lastPage = localStorage.getItem("portalLastPage") || "";
-        const source = rawHash || lastRoute || (lastPage ? "#page=" + encodeURIComponent(lastPage) : "#/analysis");
+        // 工作台是默认个人首页：直接打开站点（地址里没有页面）一律进工作台；带地址的链接、刷新仍回到原页面
+        const source = rawHash || "#/home";
         routeBootExplicit = Boolean(rawHash);
         // 必须有网关令牌才进入系统（gateway-auth.js 已在无令牌时清除标记）；带地址的链接也要先登录，登录后重新加载会回到这个地址
         if (localStorage.getItem("portalDemoUser") === "1" && window.portalAuth?.token()) {
@@ -3959,6 +3964,6 @@
       renderDataAssets();
       renderApiConfigs();
       // 未登录时只初始化界面，不改地址：登录后重新加载要按原地址进入
-      if (!window.__portalBootPage) { routeHistoryMode = "none"; setSimplePage("灵犀智析"); }
+      if (!window.__portalBootPage) { routeHistoryMode = "none"; setSimplePage("工作台"); }
     })();
   

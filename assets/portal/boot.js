@@ -45,7 +45,7 @@
     const page = event.detail?.page;
     if (!page) return;
     track.pageView(page);
-    if (page !== "数据看板") track.stopBoardVisit();
+    if (page !== "数据看板" && page !== "工作台") track.stopBoardVisit();
   });
   Promise.all([orgSync.load(), boardSync.load(), catalogSync.load(), reportBatchSync.load()]).finally(() => bridge.recheckRoute?.());
 })();

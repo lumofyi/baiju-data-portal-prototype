@@ -1,0 +1,61 @@
+/* 工作台（默认个人首页）：沿用灵犀智析的中性色令牌（--ai-*，定义在 portal-ai-ui.css 的 :root） */
+#homeView.manager-view { padding-top: 0; }
+.pv-home { display: flex; flex-direction: column; gap: 14px; min-width: 0; color: var(--ai-ink); }
+
+/* 顶部：问候 + 问一句 */
+.pv-home-hero { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(360px, 1.6fr); grid-template-areas: "greet ask" "greet suggest"; column-gap: 28px; row-gap: 10px; align-items: center; padding: 20px 24px; background: var(--ai-surface); border: 1px solid var(--ai-line); border-radius: var(--ai-r-md); }
+.pv-home-greet { grid-area: greet; min-width: 0; }
+.pv-home-greet h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -.01em; color: var(--ai-ink); }
+.pv-home-greet p { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: var(--ai-ink-2); }
+.pv-home-ask { grid-area: ask; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 6px 0 16px; background: var(--ai-surface); border: 1px solid var(--ai-line); border-radius: 999px; box-shadow: var(--ai-shadow-1); transition: border-color .15s; }
+.pv-home-ask:focus-within { border-color: var(--ai-line-strong); }
+.pv-home-ask-icon { display: inline-flex; font-size: 17px; color: var(--ai-ink-2); flex: none; }
+.pv-home-ask input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ai-ink); }
+.pv-home-ask input::placeholder { color: var(--ai-ink-3); }
+.pv-home-ask-send { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: var(--ai-accent); color: #fff; font-size: 17px; cursor: pointer; transition: background .15s, opacity .15s; }
+.pv-home-ask-send:hover:not(:disabled) { background: var(--ai-accent-hover); }
+.pv-home-ask-send:disabled { opacity: .25; cursor: default; }
+.pv-home-suggest { grid-area: suggest; display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0; overflow: hidden; }
+.pv-home-chip { flex: 0 1 auto; min-width: 0; height: 28px; padding: 0 12px; border: 1px solid var(--ai-line); border-radius: 999px; background: var(--ai-surface); color: var(--ai-ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.pv-home-chip:hover { border-color: var(--ai-line-strong); color: var(--ai-ink); background: var(--ai-sunken); }
+
+/* 看板切换条 */
+.pv-home-tabs { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.pv-home-tab-list { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 3px; background: var(--ai-sunken); border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
+.pv-home-tab-list::-webkit-scrollbar { display: none; }
+.pv-home-tab { display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 220px; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ai-ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background .15s, color .15s; }
+.pv-home-tab:hover { color: var(--ai-ink); }
+.pv-home-tab.active { background: var(--ai-surface); color: var(--ai-ink); box-shadow: var(--ai-shadow-1); }
+.pv-home-tab-star { color: var(--ai-amber); font-size: 11px; }
+.pv-home-tab.more em { font-style: normal; font-size: 11px; color: var(--ai-ink-3); }
+.pv-home-caret { font-size: 12px; color: var(--ai-ink-3); }
+.pv-home-tab-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.pv-home-link { height: 30px; padding: 0 12px; border: 1px solid var(--ai-line); border-radius: 999px; background: var(--ai-surface); color: var(--ai-ink-2); font-size: 12px; cursor: pointer; transition: border-color .15s, color .15s; }
+.pv-home-link:hover { border-color: var(--ai-line-strong); color: var(--ai-ink); }
+.pv-home-link.on { color: var(--ai-amber); }
+
+/* 「全部看板」弹层 */
+.pv-home-more-pop .pv-home-more-list { max-height: 360px; overflow-y: auto; margin-top: 8px; }
+.pv-home-more-title { padding: 8px 8px 4px; font-size: 12px; color: var(--ai-ink-3); }
+.pv-home-more-item { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--ai-r-sm); background: transparent; color: var(--ai-ink); font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pv-home-more-item:hover, .pv-home-more-item.active { background: var(--ai-sunken); }
+.pv-home-more-empty { margin: 12px 8px; font-size: 12px; color: var(--ai-ink-3); }
+
+/* 看板内容：去掉数据看板页里的内边距，圆角收进来 */
+.pv-home .portal-vue-board-pane { padding: 0; overflow: visible; }
+.pv-home .portal-vue-board-pane:has(.pvb-root) { padding: 18px 20px 24px; border-radius: var(--ai-r-md); }
+
+/* 没有看板：问 AI 成为主角，居中放大；看板说明退成一行提示 */
+.pv-home-hero.solo { grid-template-columns: minmax(0, 640px); grid-template-areas: "greet" "ask" "suggest"; justify-content: center; row-gap: 14px; padding: 72px 24px 40px; text-align: center; }
+.pv-home-hero.solo .pv-home-greet h1 { font-size: 26px; line-height: 34px; }
+.pv-home-hero.solo .pv-home-ask { height: 54px; }
+.pv-home-hero.solo .pv-home-suggest { flex-wrap: wrap; justify-content: center; }
+.pv-home-empty { display: flex; align-items: flex-start; gap: 12px; max-width: 640px; width: 100%; margin: 0 auto; padding: 14px 16px; background: var(--ai-surface-2); border: 1px solid var(--ai-line); border-radius: var(--ai-r-md); }
+.pv-home-empty-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--ai-sunken); color: var(--ai-ink-2); font-size: 17px; }
+.pv-home-empty strong { font-size: 13px; font-weight: 500; color: var(--ai-ink); }
+.pv-home-empty p { margin: 2px 0 0; font-size: 12px; line-height: 19px; color: var(--ai-ink-2); }
+
+@media (max-width: 1100px) {
+  .pv-home-hero { grid-template-columns: 1fr; grid-template-areas: "greet" "ask" "suggest"; }
+  .pv-home-suggest { flex-wrap: wrap; }
+}
