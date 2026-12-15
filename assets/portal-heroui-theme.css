@@ -6368,3 +6368,120 @@ html[data-theme="dark"] .portal-vue-group-permission-card {
 .content .el-table .el-table__body tr:last-child td.el-table__cell {
   border-bottom: 0 !important;
 }
+
+
+/* ==========================================================================
+   20. 数据看板左侧目录栏风格统一（与 AI 副栏 / 权限组副栏保持一致）+ 缩小收藏星标
+   ========================================================================== */
+.portal-vue-directory-aside {
+  background: #f8f9fb !important;
+  border-right: 1px solid var(--separator) !important;
+  padding: 12px 10px !important;
+}
+
+html[data-theme="dark"] .portal-vue-directory-aside {
+  background: #141417 !important;
+}
+
+.portal-vue-directory-head {
+  padding: 2px 4px 10px !important;
+  border-bottom: 0 !important;
+}
+
+.portal-vue-directory-head strong {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-directory-head .el-tag {
+  height: 18px !important;
+  line-height: 18px !important;
+  padding: 0 6px !important;
+  font-size: 10.5px !important;
+}
+
+.portal-vue-directory-collapse {
+  width: 26px !important;
+  height: 26px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+}
+
+.portal-vue-directory-collapse:hover {
+  background: var(--fill) !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-directory-aside .el-input__wrapper {
+  min-height: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  background: var(--surface) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+.portal-vue-board-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.12) transparent;
+}
+
+.portal-vue-board-group-title {
+  margin: 10px 6px 4px !important;
+  padding: 0 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--muted-subtle) !important;
+}
+
+.portal-vue-board-item {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  color: var(--foreground-secondary) !important;
+  background: transparent !important;
+  transition: background-color 130ms ease, color 130ms ease !important;
+}
+
+.portal-vue-board-item:hover {
+  background: var(--fill) !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-board-item.active {
+  background: var(--surface) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* 收藏星标收精至 13px 精致小巧尺寸 */
+.portal-vue-board-item .portal-vue-star,
+.portal-vue-star {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  border-radius: 6px !important;
+  color: var(--muted-subtle) !important;
+  flex: none !important;
+}
+
+.portal-vue-star:hover {
+  background: var(--fill) !important;
+  color: var(--warning) !important;
+}
+
+.portal-vue-star.active,
+.portal-vue-star.is-active,
+.portal-vue-star.on {
+  color: var(--warning) !important;
+}
