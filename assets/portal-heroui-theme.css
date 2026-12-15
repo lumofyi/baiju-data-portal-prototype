@@ -6717,3 +6717,102 @@ html[data-theme="dark"] .el-table th.el-table__cell {
   color: var(--foreground) !important;
   border-color: transparent !important;
 }
+
+
+/* ==========================================================================
+   24. 全局表格区、通知条、勾选框与说明文案对齐终极精修
+   ========================================================================== */
+
+/* 1. 面板内的通知条 / 提示栏统一左右 18px 留白，与上方搜索栏及下方表格精确齐平 */
+.portal-vue-panel .el-alert,
+.cp-vue-list-panel .el-alert,
+.portal-vue-knowledge-bar,
+.portal-vue-provider-alert,
+.portal-vue-inherit-alert,
+.portal-vue-scope-hint {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 12px !important;
+  padding: 9px 14px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+}
+
+/* 2. 彻底清除人群包管理等表格顶部的多余通栏横线与 Element Table 残留伪元素边线 */
+.cp-vue-filter,
+.portal-vue-toolbar,
+.lanhu-filter-bar {
+  border-bottom: 0 !important;
+}
+
+.el-table--border::before,
+.el-table--border::after,
+.el-table--border .el-table__inner-wrapper::after,
+.el-table__border-left-patch,
+.el-table::before {
+  display: none !important;
+}
+
+/* 3. 全局 Checkbox / Radio 清晰利落边框（解决浅灰底上未勾选框模糊发虚问题） */
+.el-checkbox__inner,
+.el-radio__inner {
+  width: 15px !important;
+  height: 15px !important;
+  border: 1.5px solid #c4cbd6 !important;
+  background-color: var(--surface) !important;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease !important;
+}
+
+.el-checkbox__inner {
+  border-radius: 4.5px !important;
+}
+
+.el-checkbox:hover .el-checkbox__inner,
+.el-radio:hover .el-radio__inner {
+  border-color: var(--primary) !important;
+}
+
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner,
+.el-radio__input.is-checked .el-radio__inner {
+  border-color: var(--primary) !important;
+  background-color: var(--primary) !important;
+}
+
+.el-checkbox__input.is-disabled .el-checkbox__inner,
+.el-radio__input.is-disabled .el-radio__inner {
+  border-color: #dce1e9 !important;
+  background-color: #f3f4f6 !important;
+}
+
+/* 彻底取消权限组单行菜单卡片的最小高度，消除多余空白 */
+.portal-vue-group-permission-card {
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+/* 4. 模型配置等页面内的标题条与底部说明文案统一 18px 左右对齐与舒适排版 */
+.portal-vue-provider-list-bar,
+.portal-vue-provider-hints,
+.portal-vue-panel > p,
+.portal-vue-panel > .portal-vue-muted,
+.portal-vue-panel > .portal-vue-block-head {
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+  box-sizing: border-box !important;
+}
+
+.portal-vue-provider-list-bar {
+  margin: 0 0 10px !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+
+.portal-vue-provider-hints {
+  margin: 0 !important;
+  padding-top: 12px !important;
+  padding-bottom: 16px !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+  color: var(--muted) !important;
+}
