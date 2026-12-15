@@ -6485,3 +6485,67 @@ html[data-theme="dark"] .portal-vue-directory-aside {
 .portal-vue-star.on {
   color: var(--warning) !important;
 }
+
+
+/* ==========================================================================
+   21. 输入框底部「业务线」与「模型」胶囊完全等高同款 + 各模型专属品牌图标色
+   ========================================================================== */
+#portalApp .ai-prompt-input .portal-vue-ai-chip-line-select .el-select__wrapper,
+#portalApp .ai-prompt-input .portal-vue-ai-chip-line-select.el-select--small .el-select__wrapper {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 11px !important;
+  border-radius: 9999px !important;
+  background-color: var(--surface-secondary) !important;
+  box-shadow: none !important;
+  font-size: 12.5px !important;
+  color: var(--foreground) !important;
+}
+
+#portalApp .ai-prompt-input .portal-vue-ai-chip-line-select .el-select__wrapper:hover,
+#portalApp .ai-prompt-input .portal-vue-ai-chip-line-select .el-select__wrapper.is-focused {
+  background-color: var(--default) !important;
+  box-shadow: none !important;
+}
+
+#portalApp .ai-prompt-input .portal-vue-ai-chip-line-select .el-select__selected-item {
+  font-size: 12.5px !important;
+  font-weight: 500;
+  color: var(--foreground) !important;
+}
+
+#portalApp .ai-prompt-input .portal-vue-ai-model-chip {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 9999px !important;
+  background: var(--surface-secondary) !important;
+  box-shadow: none !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  color: var(--foreground) !important;
+}
+
+#portalApp .ai-prompt-input .portal-vue-ai-model-chip:hover {
+  background: var(--default) !important;
+}
+
+/* 主流模型专属品牌识别色 */
+.ai-model-brand-ico.is-model-openai { color: #10a37f !important; }
+.ai-model-brand-ico.is-model-claude { color: #d97757 !important; }
+.ai-model-brand-ico.is-model-gemini { color: #4285f4 !important; }
+.ai-model-brand-ico.is-model-deepseek { color: #4d6bfe !important; }
+.ai-model-brand-ico.is-model-qwen { color: #615ced !important; }
+.ai-model-brand-ico.is-model-doubao { color: #3370ff !important; }
+.ai-model-brand-ico.is-model-glm { color: #2e6be6 !important; }
+.ai-model-brand-ico.is-model-kimi { color: #18181b !important; }
+.ai-model-brand-ico.is-model-grok { color: #18181b !important; }
+.ai-model-brand-ico.is-model-llama { color: #0668e1 !important; }
+.ai-model-brand-ico.is-model-minimax { color: #f55036 !important; }
+.ai-model-brand-ico.is-model-mistral { color: #f97316 !important; }
+.ai-model-brand-ico.is-model-hunyuan { color: #0052d9 !important; }
+
+html[data-theme="dark"] .ai-model-brand-ico.is-model-kimi,
+html[data-theme="dark"] .ai-model-brand-ico.is-model-grok {
+  color: #fafafa !important;
+}

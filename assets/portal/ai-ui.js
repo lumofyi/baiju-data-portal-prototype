@@ -75,7 +75,10 @@
     "model-kimi": '<path d="M19.5 14.5A7.8 7.8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path d="M17.5 4.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7z" fill="currentColor" stroke="none"/>',
     "model-doubao": '<circle cx="12" cy="12" r="8.2"/><circle cx="9.2" cy="11.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.8" cy="11.2" r="1.2" fill="currentColor" stroke="none"/><path d="M9.5 15c.8.9 1.6 1.3 2.5 1.3s1.7-.4 2.5-1.3"/>',
     "model-llama": '<path d="M7.5 15.5c-2 0-3.5-1.6-3.5-3.5s1.5-3.5 3.5-3.5c2.2 0 3.7 2.2 4.5 3.5.8 1.3 2.3 3.5 4.5 3.5 2 0 3.5-1.6 3.5-3.5s-1.5-3.5-3.5-3.5c-2.2 0-3.7 2.2-4.5 3.5-.8 1.3-2.3 3.5-4.5 3.5z"/>',
-    "model-grok": '<circle cx="12" cy="12" r="7.5"/><path d="M5.5 18.5L19.5 4.5"/>'
+    "model-grok": '<circle cx="12" cy="12" r="7.5"/><path d="M5.5 18.5L19.5 4.5"/>',
+    "model-minimax": '<path d="M4.5 16.5V7.5L9.5 13l2.5-3 2.5 3 5-5.5v9"/>',
+    "model-mistral": '<path d="M4.5 6h3v3h-3zM16.5 6h3v3h-3zM4.5 9h6v3h-6zM13.5 9h6v3h-6zM4.5 12h15v3h-15zM4.5 15h3v3h-3zM10.5 15h3v3h-3zM16.5 15h3v3h-3z" fill="currentColor" stroke="none"/>',
+    "model-hunyuan": '<circle cx="12" cy="12" r="7.5"/><path d="M8.5 12a3.5 3.5 0 0 1 7 0c0 2-1.6 3.5-3.5 3.5"/>'
   };
   const icon = name => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_SHAPES[name] || '<path d=""/>'}</svg>`;
 

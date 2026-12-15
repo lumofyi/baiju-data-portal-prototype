@@ -199,7 +199,7 @@
   function modelIconName(model) {
     const id = String(model || "").trim().toLowerCase();
     if (!id) return "cpu";
-    if (/^(gpt|o[134]\b|chatgpt|openai)|gpt[-_.]/.test(id)) return "model-openai";
+    if (/^(gpt|o[1-9]|chatgpt|openai)|gpt[-_.]/.test(id)) return "model-openai";
     if (/claude|anthropic|sonnet|opus|haiku/.test(id)) return "model-claude";
     if (/gemini|gemma|google/.test(id)) return "model-gemini";
     if (/qwen|qwq|tongyi|千问|通义/.test(id)) return "model-qwen";
@@ -209,6 +209,9 @@
     if (/doubao|seed|skylark|豆包/.test(id)) return "model-doubao";
     if (/llama|meta/.test(id)) return "model-llama";
     if (/grok|xai/.test(id)) return "model-grok";
+    if (/minimax|abab/.test(id)) return "model-minimax";
+    if (/mistral|codestral|mixtral/.test(id)) return "model-mistral";
+    if (/hunyuan|混元/.test(id)) return "model-hunyuan";
     return "cpu";
   }
 
