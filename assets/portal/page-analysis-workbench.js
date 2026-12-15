@@ -1342,10 +1342,17 @@
           const sessions=Array.isArray(data.sessions)?data.sessions:[];
           const reports=Array.isArray(data.reports)?data.reports:[];
           if(sessions.length){
-            this.sessions=sessions.map(s=>createAnalysisSession({
+            const loaded=sessions.map(s=>createAnalysisSession({
               ...s,
               messages:(s.messages||[]).map(m=>({...m,lines:Array.isArray(m.lines)?[...m.lines]:[],refs:m.refs?[...m.refs]:undefined,streaming:false}))
             }));
+            // 保留两个置顶示例会话（定时任务 & 复杂步骤拆解），避免线上已有历史覆盖后看不到示例样式
+            const demoIds=["AN_DEMO_SCHEDULE","AN_DEMO_STEPS"];
+            const existingIds=new Set(loaded.map(s=>s.id));
+            const missingDemos=analysisSessionsSeed
+              .filter(seed=>demoIds.includes(seed.id)&&!existingIds.has(seed.id))
+              .map(seed=>createAnalysisSession(seed));
+            this.sessions=[...missingDemos,...loaded];
             this.sessions.forEach(s=>{if(s.status==="进行中")s.status="已完成";});
             this.activeId=this.sessions[0]?.id||this.activeId;
             this.restoreSessionLine(); // 刷新页面后业务线也跟着当前会话恢复（可选业务线还没加载时由 lineChoices 的 watch 补上）
