@@ -7034,3 +7034,38 @@ html[data-theme="dark"] .el-table th.el-table__cell {
   margin: 0 !important;
   box-shadow: none !important;
 }
+
+
+/* 数据看板纯净 HeroUI 胶囊分段日期选择器（彻底告别 el-radio-button 边框残留） */
+.pvb-date-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill);
+  gap: 2px;
+}
+
+.pvb-date-seg button {
+  height: 26px;
+  padding: 0 11px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.pvb-date-seg button:hover:not(.active) {
+  color: var(--foreground) !important;
+}
+
+.pvb-date-seg button.active {
+  background: var(--surface) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--surface-shadow) !important;
+}

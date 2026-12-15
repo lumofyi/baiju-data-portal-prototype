@@ -57,9 +57,9 @@
           <div class="pvb-filters">
             <div class="pvb-filter">
               <span>日期</span>
-              <el-radio-group v-model="datePreset" size="small">
-                <el-radio-button v-for="item in datePresets" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
-              </el-radio-group>
+              <div class="pvb-date-seg" role="tablist" aria-label="日期范围">
+                <button v-for="item in datePresets" :key="item.value" type="button" :class="{ active: datePreset === item.value }" @click="datePreset = item.value">{{ item.label }}</button>
+              </div>
             </div>
             <div class="pvb-filter">
               <span>渠道</span>
