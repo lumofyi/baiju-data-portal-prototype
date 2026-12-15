@@ -6835,3 +6835,194 @@ html[data-theme="dark"] .el-table th.el-table__cell {
   transform: none !important;
   flex: none !important;
 }
+
+
+/* ==========================================================================
+   25. 数据看板（.pvb-*）彻底重塑：去 #eaeaee 灰底，全面统一为纯净雪白 HeroUI v3 风格
+   ========================================================================== */
+.portal-vue-board-pane,
+.portal-vue-board-pane:has(.pvb-root) {
+  background: var(--surface) !important;
+  padding: 20px 26px 32px !important;
+}
+
+.pvb-root {
+  --pvb-ink: var(--foreground);
+  --pvb-ink3: var(--muted);
+  --pvb-line: var(--separator);
+  --pvb-star: var(--primary);
+  color: var(--foreground);
+}
+
+.pvb-head h2 {
+  margin: 6px 0 4px !important;
+  font-size: 22px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--foreground) !important;
+}
+
+.pvb-head p {
+  font-size: 12.5px !important;
+  color: var(--muted) !important;
+}
+
+/* 顶部筛选条：纯净浅底 + 胶囊分段日期选择器（告别直角实心蓝块） */
+.pvb-filters {
+  margin-top: 14px !important;
+  padding: 8px 14px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--surface-secondary) !important;
+  box-shadow: inset 0 0 0 1px var(--separator);
+  gap: 10px 20px !important;
+}
+
+.pvb-filter > span {
+  font-size: 12.5px !important;
+  color: var(--muted) !important;
+}
+
+.pvb-filter .el-radio-group {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill);
+  gap: 2px;
+}
+
+.pvb-filter .el-radio-button__inner {
+  height: 26px !important;
+  line-height: 26px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+.pvb-filter .el-radio-button__original-radio:checked + .el-radio-button__inner,
+.pvb-filter .el-radio-button.is-active .el-radio-button__inner {
+  background: var(--segment) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+/* 4 张独立 KPI 卡片（替代粘连的长条白框） */
+.pvb-band {
+  margin-top: 14px !important;
+  gap: 12px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.pvb-kpi {
+  padding: 15px 18px 12px !important;
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 14px !important;
+  background: var(--surface-secondary) !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+  transition: box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.pvb-kpi:hover {
+  background: var(--surface) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+.pvb-kpi-name {
+  font-size: 12px !important;
+  font-weight: 500;
+  color: var(--muted) !important;
+}
+
+.pvb-kpi-val {
+  margin-top: 6px !important;
+  font-size: clamp(20px, 1.9vw, 26px) !important;
+  font-weight: 700 !important;
+  color: var(--foreground) !important;
+}
+
+.pvb-kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px !important;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+
+.pvb-kpi-delta.good {
+  background: var(--success-soft);
+  color: var(--success-soft-foreground) !important;
+}
+
+.pvb-kpi-delta.bad {
+  background: var(--danger-soft);
+  color: var(--danger-soft-foreground) !important;
+}
+
+.pvb-spark {
+  margin-top: 8px !important;
+  opacity: 0.85;
+}
+
+/* 区块标题：精致 15.5px + 品牌蓝圆点 */
+.pvb-section {
+  margin: 22px 0 12px !important;
+  font-size: 15.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.pvb-dot {
+  width: 6px !important;
+  height: 6px !important;
+  background: var(--primary) !important;
+}
+
+/* 图表面板与漏斗 */
+.pvb-panel {
+  padding: 16px 18px 14px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+.pvb-panel h3 {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--foreground) !important;
+}
+
+.pvb-text,
+.pvb-text.note {
+  margin-top: 12px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: var(--surface-secondary) !important;
+  border: 1px dashed var(--border) !important;
+  color: var(--muted) !important;
+  font-size: 12.5px !important;
+}
+
+.pvb-stage-track {
+  height: 10px !important;
+  background: var(--default) !important;
+}
+
+.pvb-table {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
