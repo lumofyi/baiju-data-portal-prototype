@@ -6613,3 +6613,107 @@ html[data-theme="dark"] .portal-vue-ai-report-body th,
 html[data-theme="dark"] .el-table th.el-table__cell {
   background: #18181b !important;
 }
+
+
+/* ==========================================================================
+   23. 首屏加载过渡期（Vue 挂载前）样式对齐：彻底消除旧版蓝底/红标/灰块闪烁
+   ========================================================================== */
+.sidebar .brand {
+  height: 56px !important;
+  padding: 0 14px !important;
+  border-bottom: 0 !important;
+  background: var(--surface) !important;
+}
+
+.sidebar .nav {
+  padding: 6px 8px !important;
+  gap: 1px !important;
+}
+
+.nav-head {
+  height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--foreground-secondary) !important;
+  background: transparent !important;
+}
+
+.nav-head:hover {
+  background: var(--fill) !important;
+  color: var(--foreground) !important;
+}
+
+.nav-head.active {
+  background: var(--surface-secondary) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.nav-head.active .nav-icon {
+  filter: none !important;
+}
+
+.subnav {
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.subnav button {
+  height: 32px !important;
+  padding: 0 10px 0 34px !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  color: var(--muted) !important;
+  background: transparent !important;
+}
+
+.subnav button:hover {
+  background: var(--fill) !important;
+  color: var(--foreground) !important;
+}
+
+.subnav button.active {
+  background: var(--surface-secondary) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+}
+
+.nav-badge,
+.nav-head .badge,
+.subnav .badge,
+.sidebar .badge {
+  height: 17px !important;
+  line-height: 17px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+.userbar .avatar {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 12px !important;
+  background: linear-gradient(180deg, rgba(0, 102, 255, 0.14) 0%, rgba(0, 102, 255, 0.08) 100%) !important;
+  color: var(--accent-soft-foreground) !important;
+  box-shadow: inset 0 0 0 1px var(--accent-soft-border);
+}
+
+.userbar strong {
+  color: var(--foreground) !important;
+  font-weight: 500 !important;
+}
+
+#tabsBar .tab-pill.active,
+.topbar .tab-pill.active {
+  background: var(--surface-secondary) !important;
+  color: var(--foreground) !important;
+  border-color: transparent !important;
+}
