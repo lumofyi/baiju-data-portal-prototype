@@ -6343,3 +6343,28 @@ html[data-theme="dark"] .portal-vue-group-permission-card {
 .sidebar.collapsed .portal-vue-menu .el-sub-menu__icon-arrow {
   display: none !important;
 }
+
+
+/* 终极兜底：全站任意列表页（含人群包管理 #cpListView 及嵌套容器内的 .el-table）统一左右 18px 呼吸边距 */
+.content .portal-vue-panel .el-table,
+.content .cp-vue-list-panel .el-table,
+#cpListView .el-table,
+#cpVueModule .el-table,
+.content .portal-vue-user-layout .el-table,
+.content .portal-vue-directory-content .el-table,
+.content .portal-vue-split-right .el-table {
+  width: calc(100% - 36px) !important;
+  max-width: calc(100% - 36px) !important;
+  margin-left: 18px !important;
+  margin-right: 18px !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 0 1px var(--separator);
+}
+
+.content .el-table .el-table__inner-wrapper::before {
+  display: none !important;
+}
+
+.content .el-table .el-table__body tr:last-child td.el-table__cell {
+  border-bottom: 0 !important;
+}
