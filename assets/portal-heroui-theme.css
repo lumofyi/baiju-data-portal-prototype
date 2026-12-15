@@ -7894,3 +7894,169 @@ html[data-theme="dark"] .portal-vue-bizline-side {
   font-size: 12.5px !important;
   border-bottom-color: var(--separator) !important;
 }
+
+
+/* ==========================================================================
+   26. 全局 Checkbox 精度重绘 + 权限「查看 / 编辑」HeroUI v3 胶囊切换控件
+   根因修复：
+   1) 此前仅微调了未勾选边框色，已勾选态仍是旧 Element Plus 默认小蓝块且对勾偏移；
+   2) 权限矩阵中的「查看 / 编辑」升级为 HeroUI 轻量胶囊切换控件，选中柔雾浅蓝底+细环，
+      未选中纯净白底+清晰边框，彻底告别密密麻麻的旧式复选框视觉噪音。
+   ========================================================================== */
+
+/* 1. 全局 Checkbox 精准几何重绘（16×16 圆角方框 + 居中利落对勾 + 琉璃蓝微渐变） */
+.el-checkbox__inner {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 5px !important;
+  border: 1.5px solid #b5c0cf !important;
+  background-color: var(--surface) !important;
+  box-sizing: border-box !important;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease !important;
+}
+
+.el-checkbox:hover .el-checkbox__inner {
+  border-color: var(--primary) !important;
+}
+
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner {
+  border-color: #005ce6 !important;
+  background: linear-gradient(180deg, #1a75ff 0%, #005ce6 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 1px 2px rgba(0, 102, 255, 0.22) !important;
+}
+
+/* 精准居中对勾（适配 16×16 + 1.5px 边框，内部净空间 13×13） */
+.el-checkbox__inner::after {
+  box-sizing: content-box !important;
+  width: 3.5px !important;
+  height: 7.5px !important;
+  left: 4.5px !important;
+  top: 1.5px !important;
+  border: 0 !important;
+  border-right: 1.8px solid #ffffff !important;
+  border-bottom: 1.8px solid #ffffff !important;
+  border-radius: 0.5px;
+}
+
+/* 精准居中半选横杠 */
+.el-checkbox__input.is-indeterminate .el-checkbox__inner::before {
+  top: 5.5px !important;
+  left: 3px !important;
+  right: 3px !important;
+  height: 2px !important;
+  border-radius: 2px !important;
+  background-color: #ffffff !important;
+  transform: none !important;
+}
+
+.el-checkbox__input.is-disabled .el-checkbox__inner {
+  border-color: #d6dde8 !important;
+  background: #f3f4f6 !important;
+  box-shadow: none !important;
+}
+
+.el-checkbox__input.is-disabled.is-checked .el-checkbox__inner {
+  border-color: #9dc2ff !important;
+  background: #9dc2ff !important;
+}
+
+/* 全局普通复选框选中文字回归沉静深炭色（看板/数据表/字段勾选不再满屏刺眼蓝字） */
+.el-checkbox__input.is-checked + .el-checkbox__label,
+.portal-vue-child-checks .el-checkbox.is-checked .el-checkbox__label,
+.portal-vue-parent-check.is-checked .el-checkbox__label,
+.portal-vue-field-grid .el-checkbox.is-checked .el-checkbox__label {
+  color: var(--foreground) !important;
+  font-weight: 500;
+}
+
+/* 2. 权限矩阵「查看 / 编辑」升级为 HeroUI v3 精致胶囊切换控件（权限组 / 个人配置 / 只读详情通用） */
+.portal-vue-menu-checks {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: none !important;
+}
+
+.portal-vue-menu-checks .el-checkbox {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 26px !important;
+  margin-right: 0 !important;
+  padding: 0 10px 0 7px !important;
+  border-radius: 8px !important;
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--border) !important;
+  transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease !important;
+}
+
+.portal-vue-menu-checks .el-checkbox:hover:not(.is-disabled) {
+  background: var(--surface-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--border-strong) !important;
+}
+
+.portal-vue-menu-checks .el-checkbox.is-checked,
+.portal-vue-menu-checks .el-checkbox:has(.el-checkbox__input.is-indeterminate) {
+  background: var(--accent-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--accent-soft-border) !important;
+}
+
+.portal-vue-menu-checks .el-checkbox.is-checked:hover:not(.is-disabled) {
+  background: var(--accent-soft-hover) !important;
+}
+
+.portal-vue-menu-checks .el-checkbox .el-checkbox__inner {
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 4px !important;
+}
+
+.portal-vue-menu-checks .el-checkbox .el-checkbox__inner::after {
+  width: 3px !important;
+  height: 6.5px !important;
+  left: 3.8px !important;
+  top: 1px !important;
+  border-right-width: 1.7px !important;
+  border-bottom-width: 1.7px !important;
+}
+
+.portal-vue-menu-checks .el-checkbox .el-checkbox__input.is-indeterminate .el-checkbox__inner::before {
+  top: 4.5px !important;
+  left: 2.5px !important;
+  right: 2.5px !important;
+}
+
+.portal-vue-menu-checks .el-checkbox__label {
+  padding-left: 5px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  color: var(--muted) !important;
+}
+
+.portal-vue-menu-checks .el-checkbox.is-checked .el-checkbox__label,
+.portal-vue-menu-checks .el-checkbox.is-checked .el-checkbox__input.is-checked + .el-checkbox__label {
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+}
+
+.portal-vue-menu-checks .el-checkbox.is-disabled {
+  opacity: 0.72;
+}
+
+html[data-theme="dark"] .el-checkbox__inner {
+  border-color: #52525b !important;
+  background-color: #18181b !important;
+}
+
+html[data-theme="dark"] .portal-vue-menu-checks .el-checkbox {
+  background: rgba(255, 255, 255, 0.04) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10) !important;
+}
+
+html[data-theme="dark"] .portal-vue-menu-checks .el-checkbox.is-checked {
+  background: rgba(59, 130, 246, 0.16) !important;
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.34) !important;
+}
