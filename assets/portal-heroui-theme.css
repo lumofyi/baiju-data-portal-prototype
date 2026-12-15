@@ -6549,3 +6549,67 @@ html[data-theme="dark"] .ai-model-brand-ico.is-model-kimi,
 html[data-theme="dark"] .ai-model-brand-ico.is-model-grok {
   color: #fafafa !important;
 }
+
+
+/* ==========================================================================
+   22. 全站底色提纯（去除发灰/双层灰帽，转向纯净雪白 #FFFFFF / #FAFAFA 高级通透感）
+   ========================================================================== */
+:root,
+html[data-theme="light"] {
+  --background: #f7f8fa;
+  --surface-secondary: #fafafa;
+  --surface-hover: #f9fafb;
+  --default: #f3f4f6;
+  --default-hover: #e9ebef;
+}
+
+/* 红框 1：AI 副侧栏与数据看板/权限组副栏改为纯净雪白 #FCFCFD，告别发灰发暗 */
+.portal-vue-ai-side,
+.portal-vue-directory-aside,
+.portal-vue-split-left {
+  background: #fcfcfd !important;
+}
+
+.portal-vue-ai-session.active,
+.portal-vue-board-item.active {
+  background: #f3f4f6 !important;
+  box-shadow: none !important;
+}
+
+/* 红框 2：对话内 .ai-trace（已使用技能 / 运行详情）彻底去灰底去框，通透轻量 */
+.ai-trace {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  padding: 2px 0 !important;
+  margin: 0 0 12px !important;
+}
+
+/* 红框 3：对话内数据表工具栏改为纯白，表头改极淡雪白，彻底消除「双层灰帽」 */
+.ai-table-card {
+  background: var(--surface) !important;
+  box-shadow: 0 0 0 1px var(--separator) !important;
+}
+
+.ai-table-bar {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--separator) !important;
+}
+
+.portal-vue-ai-report-table th,
+.portal-vue-ai-report-body th,
+.el-table th.el-table__cell {
+  background: #fafafa !important;
+}
+
+html[data-theme="dark"] .portal-vue-ai-side,
+html[data-theme="dark"] .portal-vue-directory-aside,
+html[data-theme="dark"] .portal-vue-split-left {
+  background: #141417 !important;
+}
+
+html[data-theme="dark"] .portal-vue-ai-report-table th,
+html[data-theme="dark"] .portal-vue-ai-report-body th,
+html[data-theme="dark"] .el-table th.el-table__cell {
+  background: #18181b !important;
+}
