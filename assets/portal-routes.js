@@ -31,6 +31,7 @@
     { page: "数据告警", path: "/alerts" },
     { page: "看板管理", path: "/asset/boards" },
     { page: "表管理", path: "/asset/tables" },
+    { page: "星图集市", path: "/asset/table-map" },
     { page: "表详情", path: "/asset/tables/:table", list: "表管理", menu: "表管理" },
     { page: "标签管理", path: "/asset/tags" },
     { page: "维表管理", path: "/asset/dimensions" },

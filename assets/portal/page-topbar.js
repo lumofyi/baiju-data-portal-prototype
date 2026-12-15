@@ -28,14 +28,23 @@
               <span v-if="tab.closable" class="portal-vue-tab-close" title="关闭" @click.stop="closeTab(tab)">×</span>
             </button>
           </div>
-          <el-dropdown trigger="click" @command="handleUserCommand">
-            <span class="portal-vue-user"><el-avatar :size="34" style="background:#0066FF">{{ userName.slice(0, 1) }}</el-avatar><span class="portal-vue-user-name">{{ userName }}</span></span>
-            <template #dropdown><el-dropdown-menu><el-dropdown-item command="password">修改密码</el-dropdown-item><el-dropdown-item command="logout">退出系统</el-dropdown-item></el-dropdown-menu></template>
-          </el-dropdown>
+          <div class="portal-vue-topbar-right">
+            <button type="button" class="heroui-theme-toggle" :title="darkMode ? '切换浅色模式' : '切换深色模式'" :aria-label="darkMode ? '切换浅色模式' : '切换深色模式'" @click="toggleTheme">
+              <svg v-if="darkMode" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+            <el-dropdown trigger="click" @command="handleUserCommand">
+              <span class="portal-vue-user"><el-avatar :size="32">{{ userName.slice(0, 1) }}</el-avatar><span class="portal-vue-user-name">{{ userName }}</span></span>
+              <template #dropdown><el-dropdown-menu><el-dropdown-item command="password">修改密码</el-dropdown-item><el-dropdown-item command="logout">退出系统</el-dropdown-item></el-dropdown-menu></template>
+            </el-dropdown>
+          </div>
         </div>
       </el-config-provider>
     `,
-    data: () => ({ bridge }),
+    data: () => ({ bridge, darkMode: (() => { try { return localStorage.getItem("herouiTheme") === "dark"; } catch { return false; } })() }),
+    mounted() {
+      this.applyTheme();
+    },
     computed: {
       tabs() { refreshTick.value; return state.tabs; },
       page() { return currentPage.value; },
@@ -45,6 +54,16 @@
     },
     methods: {
       tabIcon(tab) { return bridge.toolIconPath(tab.page) || bridge.navIconPath(tab.icon, this.isActive(tab)); },
+      applyTheme() {
+        const mode = this.darkMode ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", mode);
+        document.documentElement.classList.toggle("dark", this.darkMode);
+      },
+      toggleTheme() {
+        this.darkMode = !this.darkMode;
+        try { localStorage.setItem("herouiTheme", this.darkMode ? "dark" : "light"); } catch { /* 忽略存储异常 */ }
+        this.applyTheme();
+      },
       isActive(tab) { return (tab.page === this.page || (tab.page === "维表管理" && this.page === "维表数据维护")) && (tab.boardIndex === undefined || tab.name === this.activeBoard?.name); },
       openTab(tab) { tab.boardIndex === undefined ? bridge.setPage(tab.page) : bridge.openQuickBi(tab.boardIndex); },
       closeTab(tab) {

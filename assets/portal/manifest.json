@@ -15,6 +15,7 @@
   "page-board-management.js",
   "page-business-lines.js",
   "page-asset-management.js",
+  "page-table-map.js",
   "page-dimension-management.js",
   "page-dimension-data.js",
   "page-dictionary-management.js",

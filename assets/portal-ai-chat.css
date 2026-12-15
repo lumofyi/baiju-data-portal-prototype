@@ -429,8 +429,8 @@
 /* ===== 左右分屏工作区与右侧报告画布 ===== */
 .ai-workspace-split { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
 .ai-workspace-chat-col { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-.ai-chat-head-ops { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
-.ai-head-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 1px solid var(--ai-line); border-radius: var(--ai-r-sm); background: var(--ai-surface); color: var(--ai-ink-2); font-size: 12px; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+.ai-chat-head-ops { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ai-head-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 1px solid var(--ai-line); border-radius: var(--ai-r-sm); background: var(--ai-surface); color: var(--ai-ink-2); font-size: 12px; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
 .ai-head-btn:hover { border-color: var(--ai-line-strong); background: var(--ai-sunken); color: var(--ai-ink); }
 .ai-head-btn .ai-ico { width: 14px; height: 14px; font-size: 14px; }
 .ai-canvas-pane { flex: 0 0 46%; min-width: 380px; max-width: 640px; display: flex; flex-direction: column; border-left: 1px solid var(--ai-line); background: var(--ai-surface); overflow: hidden; }
@@ -493,13 +493,13 @@
 /* ===== 交互式数据表格卡片与原生 SVG 图表 ===== */
 .ai-table-card { margin: 12px 0; border: 1px solid var(--ai-line); border-radius: var(--ai-r-md); background: var(--ai-surface); overflow: hidden; }
 .ai-table-card .portal-vue-ai-report-table { margin: 0; border: 0; border-radius: 0; }
-.ai-table-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--ai-line); background: var(--ai-surface-2); }
-.ai-table-bar-left, .ai-table-bar-actions { display: inline-flex; align-items: center; gap: 8px; }
-.ai-table-meta { color: var(--ai-ink-3); font-size: 11.5px; }
-.ai-table-seg { display: inline-flex; padding: 2px; border-radius: var(--ai-r-sm); background: var(--ai-sunken); }
-.ai-table-seg button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--ai-ink-2); font-size: 11.5px; cursor: pointer; }
+.ai-table-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; padding: 7px 12px; border-bottom: 1px solid var(--ai-line); background: var(--ai-surface-2); }
+.ai-table-bar-left, .ai-table-bar-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.ai-table-meta { color: var(--ai-ink-3); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
+.ai-table-seg { display: inline-flex; padding: 2px; border-radius: var(--ai-r-sm); background: var(--ai-sunken); flex-shrink: 0; }
+.ai-table-seg button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--ai-ink-2); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
 .ai-table-seg button.active { background: var(--ai-surface); color: var(--ai-ink); font-weight: 500; box-shadow: var(--ai-shadow-1); }
-.ai-table-act { height: 24px; padding: 0 8px; border: 1px solid var(--ai-line); border-radius: 6px; background: var(--ai-surface); color: var(--ai-ink-2); font-size: 11.5px; cursor: pointer; }
+.ai-table-act { height: 24px; padding: 0 8px; border: 1px solid var(--ai-line); border-radius: 6px; background: var(--ai-surface); color: var(--ai-ink-2); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
 .ai-table-act:hover { border-color: var(--ai-line-strong); color: var(--ai-ink); }
 .ai-table-scroll { overflow-x: auto; }
 .portal-vue-ai-report-table th.is-num, .portal-vue-ai-report-table td.is-num { text-align: right; font-variant-numeric: tabular-nums; }

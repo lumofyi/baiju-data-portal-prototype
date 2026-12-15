@@ -44,7 +44,7 @@
         <el-dialog v-model="createVisible" title="新增 Skill" width="480px" destroy-on-close :close-on-click-modal="true">
           <el-form class="portal-vue-dialog-form" label-position="top">
             <el-form-item label="Skill 名称" required><el-input v-model="createForm.name" placeholder="如：人群包效果分析 Skill"></el-input></el-form-item>
-            <el-form-item label="所属业务线" required><el-select v-model="createForm.bizLine" placeholder="选择该 Skill 所属的业务线"><el-option label="通用" :value="ALL"></el-option><el-option v-for="line in enabledLines" :key="line" :label="line" :value="line"></el-option></el-select><div class="portal-vue-muted" style="margin-top:6px">只属于某个业务线就选该业务线；所有业务线通用的 Skill 选「全部」。业务线在「系统管理 → 业务线」维护</div></el-form-item>
+            <el-form-item label="所属业务线" required><el-select v-model="createForm.bizLine" placeholder="选择该 Skill 所属的业务线"><el-option label="通用" :value="ALL"></el-option><el-option v-for="line in enabledLines" :key="line" :label="line" :value="line"></el-option></el-select><div class="portal-vue-muted" style="margin-top:6px">只属于某个业务线就选该业务线；所有业务线通用的 Skill 选「通用」。业务线在「系统管理 → 业务线」维护</div></el-form-item>
           </el-form>
           <template #footer>
             <div style="display:flex;justify-content:flex-end;gap:10px"><el-button @click="createVisible=false">取消</el-button><el-button v-if="canEdit('Skill 配置')" type="primary" @click="saveCreate">新增 Skill</el-button></div>

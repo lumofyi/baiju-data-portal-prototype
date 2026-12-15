@@ -43,15 +43,200 @@
       scenario: seed?.scenario || "单表分析",
       status: seed?.status || "进行中",
       pinned: Boolean(seed?.pinned),
+      groupId: seed?.groupId || "",
+      isScheduled: Boolean(seed?.isScheduled),
       time: seed?.time || new Date().toLocaleString("zh-CN", { hour12: false }).replaceAll("/", "-"),
       messages: seed?.messages ? seed.messages.map(msg => ({ ...msg, lines: [...msg.lines], refs: msg.refs ? [...msg.refs] : undefined })) : [],
       suggested: seed?.suggested || false
     };
   }
 
+  const SCHEDULE_STORE_KEY = "portalAiSchedulesV2";
+  const GROUP_STORE_KEY = "portalAiSessionGroupsV1";
+  const WEEKDAY_OPTIONS = [
+    { label: "周一", value: "1" },
+    { label: "周二", value: "2" },
+    { label: "周三", value: "3" },
+    { label: "周四", value: "4" },
+    { label: "周五", value: "5" },
+    { label: "周六", value: "6" },
+    { label: "周日", value: "0" }
+  ];
+
+  const defaultSessionGroups = [
+    { id: "GRP_DAILY_PUSH", name: "每日定时巡检", collapsed: true },
+    { id: "GRP_WEEKLY_REVIEW", name: "周报与归因专题", collapsed: true }
+  ];
+
+  function loadInitialSessionGroups() {
+    try {
+      const raw = localStorage.getItem(GROUP_STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch { /* 忽略 */ }
+    return defaultSessionGroups.map(g => ({ ...g }));
+  }
+
+  const analysisSchedulesSeed = [
+    {
+      id: "SCH2026121501",
+      name: "每日投放消耗与 ROI 异动日报",
+      frequency: "每天",
+      weekdays: ["1", "2", "3", "4", "5"],
+      monthDay: 1,
+      time: "09:00",
+      cron: "0 9 * * *",
+      channel: "观星台飞书机器人",
+      target: "曾祥竞（私聊）",
+      groupId: "GRP_DAILY_PUSH",
+      businessLine: "短剧出海",
+      prompt: "统计昨天各媒体消耗、CPA 和 ROI；若有渠道 CPA 环比上涨超过 15% 则标红预警并给出 Top3 异常计划。",
+      tables: ["广告计划日报表", "渠道归因明细"],
+      enabled: true,
+      lastRun: "今天 09:00 · 成功",
+      nextRun: "明天（12月16日）09:00",
+      sourceSessionId: "AN_DEMO_SCHEDULE"
+    },
+    {
+      id: "SCH2026121502",
+      name: "每周一全渠道经营复盘周报",
+      frequency: "每周",
+      weekdays: ["1"],
+      monthDay: 1,
+      time: "10:00",
+      cron: "0 10 * * 1",
+      channel: "观星台飞书机器人",
+      target: "增长投放核心群",
+      groupId: "GRP_WEEKLY_REVIEW",
+      businessLine: "通用",
+      prompt: "汇总上周分业务线总消耗、新增激活、付费 ROI 环比变化，生成结构化周报并归档至分析资产。",
+      tables: ["广告计划日报表", "用户画像标签明细表"],
+      enabled: true,
+      lastRun: "周一 10:00 · 成功",
+      nextRun: "下周一 10:00",
+      sourceSessionId: "AN20260831001"
+    },
+    {
+      id: "SCH2026121503",
+      name: "RTA 请求耗时小时级巡检",
+      frequency: "每小时",
+      weekdays: ["1"],
+      monthDay: 1,
+      time: "00",
+      cron: "0 * * * *",
+      channel: "不推送",
+      target: "",
+      groupId: "GRP_DAILY_PUSH",
+      businessLine: "存量",
+      prompt: "检查近 1 小时 RTA 请求 P99 耗时与超时率，若超过 80ms 自动触发异常归因排查。",
+      tables: ["RTA 请求小时监控表"],
+      enabled: false,
+      lastRun: "昨天 18:00 · 已暂停",
+      nextRun: "已暂停",
+      sourceSessionId: ""
+    }
+  ];
+
+  function loadInitialSchedules() {
+    try {
+      const raw = localStorage.getItem(SCHEDULE_STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch { /* 忽略存储异常 */ }
+    return analysisSchedulesSeed.map(item => ({ ...item, tables: [...(item.tables || [])] }));
+  }
+
   const analysisSessionsSeed = [
     createAnalysisSession({
-      id: "AN20260831001", title: "近 7 天媒体消耗趋势", channel: "飞书机器人", scenario: "单表分析", status: "已完成", time: "2026-08-31 10:24", suggested: true,
+      id: "AN_DEMO_SCHEDULE",
+      title: "【示例】每日消耗与 ROI 定时推送",
+      channel: "工作台对话",
+      scenario: "定时分析",
+      status: "已完成",
+      pinned: true,
+      time: "2026-12-15 10:20",
+      suggested: true,
+      messages: [
+        { role: "user", lines: ["帮我建一个定时任务：每天早上 9:00 自动统计昨天各媒体消耗、CPA 和 ROI，如果有渠道 CPA 环比上涨超过 15% 就标红预警，并推送到「增长投放核心群」。"] },
+        {
+          role: "assistant",
+          requestId: "REQ_DEMO_SCHEDULE",
+          lines: ["已为你解析定时需求并生成配置，默认每天 09:00 自动跑数分析并推送至「增长投放核心群」。你可以直接在下方卡片里启停、试跑或调整参数："],
+          planMeta: { totalDuration: "2.1s", summary: "已完成定时任务解析与权限校验" },
+          planSteps: [
+            { step: 1, title: "解析触发周期与推送目标", tag: "意图解析", status: "done", duration: "0.4s", detail: "识别频率：每天 09:00（Cron: 0 9 * * *）；推送目标：飞书群「增长投放核心群」。" },
+            { step: 2, title: "校验数据表权限与预警阈值", tag: "口径确认", status: "done", duration: "0.9s", tables: ["广告计划日报表", "渠道归因明细"], detail: "确认当前账号对 2 张关联表有查询权限，绑定规则：渠道 CPA 环比 > +15% 标红提醒。" },
+            { step: 3, title: "生成定时分析任务并挂载调度", tag: "任务创建", status: "done", duration: "0.8s", detail: "已注册至「定时任务」列表，首次自动执行时间：明天 09:00。" }
+          ],
+          scheduleCard: {
+            id: "SCH2026121501",
+            name: "每日投放消耗与 ROI 异动日报",
+            frequency: "每天",
+            weekdays: ["1", "2", "3", "4", "5"],
+            monthDay: 1,
+            time: "09:00",
+            cron: "0 9 * * *",
+            channel: "观星台飞书机器人",
+            target: "曾祥竞（私聊）",
+            groupId: "GRP_DAILY_PUSH",
+            businessLine: "短剧出海",
+            prompt: "统计昨天各媒体消耗、CPA 和 ROI；若有渠道 CPA 环比上涨超过 15% 则标红预警并给出 Top3 异常计划。",
+            tables: ["广告计划日报表", "渠道归因明细"],
+            enabled: true,
+            nextRun: "明天（12月16日）09:00"
+          },
+          refs: ["广告计划日报表", "渠道归因明细"],
+          suggestions: ["把推送时间改成工作日早上 9:30", "再加一个每周一的周报汇总任务", "帮我试跑一次预览推送内容"]
+        }
+      ]
+    }),
+    createAnalysisSession({
+      id: "AN_DEMO_STEPS",
+      title: "【示例】CPA 异常上涨多维归因（步骤拆解）",
+      channel: "工作台对话",
+      scenario: "归因分析",
+      status: "已完成",
+      pinned: true,
+      time: "2026-12-15 10:15",
+      suggested: true,
+      messages: [
+        { role: "user", lines: ["近 7 天整体 CPA 突然涨了 18%，帮我跨表排查一下是哪些媒体、计划和人群包导致的，给出量化归因和止损建议。"] },
+        {
+          role: "assistant",
+          requestId: "REQ_DEMO_STEPS",
+          lines: [],
+          planMeta: { totalDuration: "8.4s", summary: "已拆解并完成 5 个跨表分析步骤" },
+          planSteps: [
+            { step: 1, title: "锁定 CPA 指标口径与异常基线", tag: "口径确认", status: "done", duration: "0.6s", tables: ["广告计划日报表"], detail: "确认 CPA = cost / activate_cnt；近 7 天均值 ¥34.2，较前 7 天 ¥29.0 上涨 +17.9%。" },
+            { step: 2, title: "按媒体维度拆解消耗与涨幅贡献", tag: "查表取数", status: "done", duration: "1.8s", tables: ["广告计划日报表"], detail: "巨量引擎消耗占比 64%，CPA 环比 +24.3%，贡献整体涨幅的 78.4%；广点通与快手波动 < 3%。" },
+            { step: 3, title: "下钻异常计划组与素材 CTR 衰减", tag: "多维归因", status: "done", duration: "2.1s", tables: ["广告计划日报表", "渠道归因明细"], detail: "锁定「短剧出海-网赚02」等 4 条放量计划：近 3 天 CTR 由 3.1% 跌至 1.9%，拉高单元获客成本。" },
+            { step: 4, title: "交叉核验人群包激活转化效率", tag: "交叉验证", status: "done", duration: "2.4s", tables: ["用户画像标签明细表"], detail: "新拓「泛娱乐-低活跃」人群包激活转化率仅 6.8%（大盘均值 12.4%），系核心成本拖累项。" },
+            { step: 5, title: "汇总量化归因表与止损建议", tag: "报告生成", status: "done", duration: "1.5s", detail: "输出分媒体/计划贡献度拆解表，并附 3 条可直接执行的止损优化动作。" }
+          ],
+          html: [
+            "<h3>核心归因结论</h3>",
+            "<blockquote>近 7 天整体 CPA 由 <strong>¥29.0</strong> 上涨至 <strong>¥34.2</strong>（<strong>+17.9%</strong>），其中<strong>巨量引擎</strong>贡献了 <strong>78.4%</strong> 的成本涨幅，核心诱因为「网赚-02」放量计划素材衰减与低转化人群包扩量叠加。</blockquote>",
+            "<h4>分媒体与重点计划归因拆解</h4>",
+            "<table class=\"portal-vue-ai-report-table\"><thead><tr><th>拆解维度</th><th class=\"is-num\">近7天消耗</th><th class=\"is-num\">CPA</th><th class=\"is-num\">环比变化</th><th class=\"is-num\">涨幅贡献</th></tr></thead><tbody>",
+            "<tr><td>巨量引擎 · 网赚-02 计划组</td><td class=\"is-num\">¥98.4万</td><td class=\"is-num\">¥41.6</td><td class=\"is-num\"><span class=\"ai-num-delta is-down\">+28.4%</span></td><td class=\"is-num\">56.2%</td></tr>",
+            "<tr><td>巨量引擎 · 泛娱乐人群扩量</td><td class=\"is-num\">¥52.1万</td><td class=\"is-num\">¥37.8</td><td class=\"is-num\"><span class=\"ai-num-delta is-down\">+19.1%</span></td><td class=\"is-num\">22.2%</td></tr>",
+            "<tr><td>广点通 · 常规投放</td><td class=\"is-num\">¥64.0万</td><td class=\"is-num\">¥28.9</td><td class=\"is-num\"><span class=\"ai-num-delta is-up\">-1.8%</span></td><td class=\"is-num\">-2.4%</td></tr>",
+            "<tr><td>快手 · 短剧转化</td><td class=\"is-num\">¥41.2万</td><td class=\"is-num\">¥30.5</td><td class=\"is-num\">+2.6%</td><td class=\"is-num\">4.1%</td></tr>",
+            "</tbody></table>",
+            "<h4>可执行止损建议</h4>",
+            "<ol><li><strong>立即降预算止血</strong>：将「网赚-02」4 条 CTR &lt; 2.0% 的衰退计划日预算下调 40%，预计次日整体 CPA 回落 ¥2.6。</li><li><strong>收窄人群包</strong>：剔除「泛娱乐-低活跃」定向包，回切至高付费历史种子人群（CVR 12.4%）。</li><li><strong>开启自动巡检</strong>：点击下方「设为定时任务」，每天 09:00 自动监控巨量 CPA 异动并预警。</li></ol>"
+          ].join(""),
+          refs: ["广告计划日报表", "渠道归因明细", "用户画像标签明细表"],
+          suggestions: ["把这份 CPA 异常排查设成每天自动监控的定时任务", "继续下钻「网赚-02」Top 5 衰减素材", "对比近 30 天各人群包的付费 ROI"]
+        }
+      ]
+    }),
+    createAnalysisSession({
+      id: "AN20260831001", title: "近 7 天媒体消耗趋势", channel: "飞书机器人", scenario: "单表分析", status: "已完成", time: "2026-08-31 10:24", suggested: true, groupId: "GRP_DAILY_PUSH",
       messages: [
         { role: "user", lines: ["近 7 天各媒体消耗趋势如何？CPA 有没有异常波动？"] },
         { role: "assistant", lines: ["近 7 天总消耗 286.4 万元，环比上涨 12.3%。", "巨量渠道 CPA 上升 18%，主要来自「小说推文」计划组，建议关注。"], refs: ["广告计划日报表"] }
@@ -149,52 +334,220 @@
         <section class="portal-vue-panel">
           <div class="portal-vue-ai-layout">
             <aside class="portal-vue-ai-side">
-              <button type="button" class="portal-vue-ai-asset-btn" :class="{ active: assetView }" @click="assetView = true">
-                <span class="portal-vue-ai-asset-btn-icon ai-ico" v-html="icon('grid')"></span>
-                <span class="portal-vue-ai-asset-btn-text">分析资产</span>
-                <el-tag size="small" round effect="plain">{{ reports.length }} 份报告</el-tag>
-              </button>
               <el-button class="portal-vue-ai-new" type="primary" plain @click="newSession">＋ 新的分析</el-button>
+              <div class="ai-side-nav-group">
+                <button type="button" class="portal-vue-ai-asset-btn" :class="{ active: assetView }" @click="openAssetView" title="查看沉淀的分析报告">
+                  <span class="portal-vue-ai-asset-btn-icon ai-ico" v-html="icon('grid')"></span>
+                  <span class="portal-vue-ai-asset-btn-text">分析资产</span>
+                  <el-tag size="small" round effect="plain">{{ reports.length }} 份报告</el-tag>
+                </button>
+                <button type="button" class="portal-vue-ai-asset-btn portal-vue-ai-schedule-btn" :class="{ active: scheduleView }" data-test="ai-schedule-nav" @click="openScheduleView" title="管理自动定时分析任务">
+                  <span class="portal-vue-ai-asset-btn-icon ai-ico" v-html="icon('clock')"></span>
+                  <span class="portal-vue-ai-asset-btn-text">定时任务</span>
+                  <el-tag size="small" round effect="plain">{{ activeScheduleCount }} 运行中</el-tag>
+                </button>
+              </div>
+              <div class="ai-side-divider" aria-hidden="true"></div>
               <div class="ai-side-tools" data-test="ai-session-tools">
                 <div class="ai-side-search">
                   <span class="ai-ico" v-html="icon('search')"></span>
                   <input v-model="sessionKeyword" type="text" placeholder="搜索会话…" aria-label="搜索会话" data-test="ai-session-search" />
                   <button v-if="sessionKeyword" type="button" class="ai-side-search-clear" aria-label="清空搜索" @click="sessionKeyword = ''"><span class="ai-ico" v-html="icon('close')"></span></button>
                 </div>
-                <div class="ai-side-filter" role="tablist" aria-label="会话渠道筛选">
-                  <button type="button" :class="{ active: sessionChannel === 'all' }" @click="sessionChannel = 'all'">全部</button>
-                  <button type="button" :class="{ active: sessionChannel === 'feishu' }" @click="sessionChannel = 'feishu'"><img class="ai-feishu-inline" src="assets/feishu-icon.svg?v=20261125j" alt="" />飞书</button>
-                </div>
+                <el-dropdown trigger="click" popper-class="ai-theme ai-side-channel-pop" @command="val => sessionChannel = val">
+                  <button type="button" class="ai-side-channel-btn" :class="{ active: sessionChannel !== 'all' }" aria-label="会话渠道筛选" data-test="ai-channel-dropdown">
+                    <img v-if="sessionChannel === 'feishu'" class="ai-feishu-inline" src="assets/feishu-icon.svg?v=20261125j" alt="" />
+                    <span>{{ sessionChannel === 'feishu' ? '飞书' : (sessionChannel === 'web' ? '网页' : '全部') }}</span>
+                    <i class="ai-side-caret"></i>
+                  </button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="all" :class="{ 'is-picked': sessionChannel === 'all' }">全部会话</el-dropdown-item>
+                      <el-dropdown-item command="feishu" :class="{ 'is-picked': sessionChannel === 'feishu' }"><span class="ai-opt-row"><img class="ai-feishu-inline" src="assets/feishu-icon.svg?v=20261125j" alt="" /><span>飞书机器人</span></span></el-dropdown-item>
+                      <el-dropdown-item command="web" :class="{ 'is-picked': sessionChannel === 'web' }">网页对话</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </div>
               <el-scrollbar class="portal-vue-ai-session-scroll">
                 <div class="portal-vue-ai-sessions">
-                  <p class="portal-vue-ai-group-label">会话记录 <span>含飞书机器人</span></p>
-                  <template v-for="group in sessionGroups" :key="group.key">
-                    <p class="ai-session-group"><i v-if="group.key === 'running'" class="ai-live-dot"></i>{{ group.label }}</p>
-                    <article v-for="session in group.items" :key="session.id" class="portal-vue-ai-session" :class="{ active: session.id === activeId && !assetView, 'is-pinned': session.pinned }" @click="openSessionFromList(session.id)">
+                  <!-- 1. 已置顶放最上面（支持折叠） -->
+                  <template v-if="pinnedSessionList.length">
+                    <button type="button" class="ai-session-group is-pinned-head ai-sec-toggle" @click="toggleSectionCollapse('pinned')">
+                      <span>已置顶</span>
+                      <span class="ai-sec-chev ai-ico" :class="{ open: !secCollapse.pinned }" v-html="icon('chevron-right')"></span>
+                    </button>
+                    <template v-if="!secCollapse.pinned">
+                    <article v-for="session in pinnedSessionList" :key="session.id" class="portal-vue-ai-session is-pinned" :class="{ active: session.id === activeId && !assetView && !scheduleView }" @click="openSessionFromList(session.id)">
                       <div class="portal-vue-ai-session-top">
-                        <strong>{{ session.title }}</strong>
+                        <strong class="ai-session-title-row"><span v-if="session.isScheduled" class="ai-channel scheduled" title="定时任务自动产出" aria-label="定时任务自动产出"><span class="ai-ico" v-html="icon('clock')"></span></span><span v-if="session.channel === '飞书机器人'" v-show="!session.isScheduled" class="ai-channel feishu" title="来自飞书机器人" aria-label="来自飞书机器人"><img class="ai-feishu-logo" src="assets/feishu-icon.svg?v=20261125j" alt="" /></span><span class="ai-session-title-text">{{ session.title }}</span></strong>
                         <div class="ai-session-ops" @click.stop>
                           <button type="button" :class="{ on: session.pinned }" :title="session.pinned ? '取消置顶' : '置顶会话'" aria-label="置顶会话" @click="togglePinSession(session)"><span class="ai-ico" v-html="icon('pin')"></span></button>
-                          <button type="button" title="重命名" aria-label="重命名会话" @click="renameSession(session)"><span class="ai-ico" v-html="icon('edit')"></span></button>
-                          <button type="button" class="is-danger" title="删除会话" aria-label="删除会话" @click="removeSession(session)"><span class="ai-ico" v-html="icon('trash')"></span></button>
+                          <el-dropdown trigger="click" popper-class="ai-theme" @command="cmd => handleSessionMore(session, cmd)">
+                            <button type="button" title="更多操作" aria-label="更多操作"><span class="ai-ico" v-html="icon('more')"></span></button>
+                            <template #dropdown>
+                              <el-dropdown-menu>
+                                <el-dropdown-item command="rename">重命名</el-dropdown-item>
+                                <el-dropdown-item v-if="session.groupId" command="move:" divided>移出分组</el-dropdown-item>
+                                <el-dropdown-item v-for="(g, gi) in sessionFolders" :key="g.id" :command="'move:' + g.id" :divided="!session.groupId && gi === 0" :disabled="g.id === session.groupId">移至「{{ g.name }}」</el-dropdown-item>
+                                <el-dropdown-item command="delete" divided style="color:var(--danger)">删除会话</el-dropdown-item>
+                              </el-dropdown-menu>
+                            </template>
+                          </el-dropdown>
                         </div>
                       </div>
-                      <div class="portal-vue-ai-session-meta"><time :title="session.time">{{ relativeTime(session.time) }}</time><span v-if="sessionLine(session)" class="portal-vue-ai-session-line">· {{ sessionLine(session) }}</span><span v-if="session.channel === '飞书机器人'" class="ai-channel feishu" title="来自飞书机器人" aria-label="来自飞书机器人"><img class="ai-feishu-logo" src="assets/feishu-icon.svg?v=20261125j" alt="" /></span></div>
+                      <div class="portal-vue-ai-session-meta"><time :title="session.time">{{ relativeTime(session.time) }}</time><span v-if="sessionLine(session)" class="portal-vue-ai-session-line">· {{ sessionLine(session) }}</span></div>
+                    </article>
+                    </template>
+                  </template>
+
+                  <!-- 2. 中间：未分组会话记录（支持折叠，超过 3 条自动收起） -->
+                  <button type="button" class="portal-vue-ai-group-label is-sr-compact ai-sec-toggle" title="含飞书机器人" @click="toggleSectionCollapse('history')">
+                    <span>会话记录</span>
+                    <span class="ai-sec-chev ai-ico" :class="{ open: !secCollapse.history }" v-html="icon('chevron-right')"></span>
+                  </button>
+                  <template v-if="!secCollapse.history">
+                  <template v-for="group in visibleRegularGroups" :key="group.key">
+                    <p v-if="group.key === 'running'" class="ai-session-group"><i class="ai-live-dot"></i>{{ group.label }}</p>
+                    <article v-for="session in group.items" :key="session.id" class="portal-vue-ai-session" :class="{ active: session.id === activeId && !assetView && !scheduleView }" @click="openSessionFromList(session.id)">
+                      <div class="portal-vue-ai-session-top">
+                        <strong class="ai-session-title-row"><span v-if="session.isScheduled" class="ai-channel scheduled" title="定时任务自动产出" aria-label="定时任务自动产出"><span class="ai-ico" v-html="icon('clock')"></span></span><span v-if="session.channel === '飞书机器人'" v-show="!session.isScheduled" class="ai-channel feishu" title="来自飞书机器人" aria-label="来自飞书机器人"><img class="ai-feishu-logo" src="assets/feishu-icon.svg?v=20261125j" alt="" /></span><span class="ai-session-title-text">{{ session.title }}</span></strong>
+                        <div class="ai-session-ops" @click.stop>
+                          <button type="button" :class="{ on: session.pinned }" :title="session.pinned ? '取消置顶' : '置顶会话'" aria-label="置顶会话" @click="togglePinSession(session)"><span class="ai-ico" v-html="icon('pin')"></span></button>
+                          <el-dropdown trigger="click" popper-class="ai-theme" @command="cmd => handleSessionMore(session, cmd)">
+                            <button type="button" title="更多操作" aria-label="更多操作"><span class="ai-ico" v-html="icon('more')"></span></button>
+                            <template #dropdown>
+                              <el-dropdown-menu>
+                                <el-dropdown-item command="rename">重命名</el-dropdown-item>
+                                <el-dropdown-item v-if="session.groupId" command="move:" divided>移出分组</el-dropdown-item>
+                                <el-dropdown-item v-for="(g, gi) in sessionFolders" :key="g.id" :command="'move:' + g.id" :divided="!session.groupId && gi === 0" :disabled="g.id === session.groupId">移至「{{ g.name }}」</el-dropdown-item>
+                                <el-dropdown-item command="delete" divided style="color:var(--danger)">删除会话</el-dropdown-item>
+                              </el-dropdown-menu>
+                            </template>
+                          </el-dropdown>
+                        </div>
+                      </div>
+                      <div class="portal-vue-ai-session-meta"><time :title="session.time">{{ relativeTime(session.time) }}</time><span v-if="sessionLine(session)" class="portal-vue-ai-session-line">· {{ sessionLine(session) }}</span></div>
                     </article>
                   </template>
+                  <button v-if="hiddenRegularCount > 0 || (regularExpanded && regularSessionTotal > 3)" type="button" class="ai-more-sessions-btn" data-test="ai-toggle-more-sessions" @click="regularExpanded = !regularExpanded">
+                    <span>{{ regularExpanded ? '收起历史会话' : ('展开更多 ' + hiddenRegularCount + ' 条会话') }}</span>
+                    <span class="ai-ico" :class="{ open: regularExpanded }" v-html="icon('chevron-right')"></span>
+                  </button>
                   <p v-if="!sessionGroups.length" class="portal-vue-muted">{{ sessionKeyword || sessionChannel !== 'all' ? '没有匹配的会话' : '暂无会话' }}</p>
+                  </template>
+
+                  <!-- 3. 最下面：会话分组（支持整体折叠） -->
+                  <div class="ai-folder-section">
+                    <div class="ai-folder-head">
+                      <button type="button" class="ai-sec-toggle" @click="toggleSectionCollapse('folders')">
+                        <span>会话分组</span>
+                        <span class="ai-sec-chev ai-ico" :class="{ open: !secCollapse.folders }" v-html="icon('chevron-right')"></span>
+                      </button>
+                      <button type="button" class="ai-folder-add" title="新建会话分组" data-test="ai-add-group" @click="createSessionGroup">＋ 新建分组</button>
+                    </div>
+                    <template v-if="!secCollapse.folders">
+                    <div v-for="grp in customGroupsView" :key="grp.id" class="ai-folder-block" :class="{ 'is-open': !grp.collapsed }" data-test="ai-folder-block">
+                      <div class="ai-folder-row" @click="toggleGroupCollapse(grp)">
+                        <span class="ai-folder-ico ai-ico" v-html="icon(grp.collapsed ? 'folder' : 'folder-open')"></span>
+                        <span class="ai-folder-name">{{ grp.name }}</span>
+                        <span class="ai-folder-cnt">{{ grp.items.length }}</span>
+                        <span class="ai-folder-chev ai-ico" :class="{ open: !grp.collapsed }" v-html="icon('chevron-right')"></span>
+                        <div class="ai-folder-ops" @click.stop>
+                          <button type="button" title="重命名分组" @click="renameSessionGroup(grp)"><span class="ai-ico" v-html="icon('edit')"></span></button>
+                          <button type="button" class="is-danger" title="删除分组" @click="removeSessionGroup(grp)"><span class="ai-ico" v-html="icon('trash')"></span></button>
+                        </div>
+                      </div>
+                      <div v-if="!grp.collapsed" class="ai-folder-children">
+                        <article v-for="session in grp.items" :key="session.id" class="portal-vue-ai-session" :class="{ active: session.id === activeId && !assetView && !scheduleView, 'is-pinned': session.pinned }" @click="openSessionFromList(session.id)">
+                          <div class="portal-vue-ai-session-top">
+                            <strong class="ai-session-title-row"><span v-if="session.isScheduled" class="ai-channel scheduled" title="定时任务自动产出" aria-label="定时任务自动产出"><span class="ai-ico" v-html="icon('clock')"></span></span><span v-if="session.channel === '飞书机器人'" v-show="!session.isScheduled" class="ai-channel feishu" title="来自飞书机器人" aria-label="来自飞书机器人"><img class="ai-feishu-logo" src="assets/feishu-icon.svg?v=20261125j" alt="" /></span><span class="ai-session-title-text">{{ session.title }}</span></strong>
+                            <div class="ai-session-ops" @click.stop>
+                              <button type="button" :class="{ on: session.pinned }" :title="session.pinned ? '取消置顶' : '置顶会话'" aria-label="置顶会话" @click="togglePinSession(session)"><span class="ai-ico" v-html="icon('pin')"></span></button>
+                              <el-dropdown trigger="click" popper-class="ai-theme" @command="cmd => handleSessionMore(session, cmd)">
+                                <button type="button" title="更多操作" aria-label="更多操作"><span class="ai-ico" v-html="icon('more')"></span></button>
+                                <template #dropdown>
+                                  <el-dropdown-menu>
+                                    <el-dropdown-item command="rename">重命名</el-dropdown-item>
+                                    <el-dropdown-item v-if="session.groupId" command="move:" divided>移出分组</el-dropdown-item>
+                                    <el-dropdown-item v-for="(g, gi) in sessionFolders" :key="g.id" :command="'move:' + g.id" :divided="!session.groupId && gi === 0" :disabled="g.id === session.groupId">移至「{{ g.name }}」</el-dropdown-item>
+                                    <el-dropdown-item command="delete" divided style="color:var(--danger)">删除会话</el-dropdown-item>
+                                  </el-dropdown-menu>
+                                </template>
+                              </el-dropdown>
+                            </div>
+                          </div>
+                          <div class="portal-vue-ai-session-meta"><time :title="session.time">{{ relativeTime(session.time) }}</time><span v-if="sessionLine(session)" class="portal-vue-ai-session-line">· {{ sessionLine(session) }}</span></div>
+                        </article>
+                        <p v-if="!grp.items.length" class="ai-folder-empty">暂无会话</p>
+                      </div>
+                    </div>
+                    </template>
+                  </div>
                 </div>
               </el-scrollbar>
             </aside>
-            <section class="portal-vue-ai-main" :class="{ 'has-canvas': !assetView && !!canvasReport }">
+            <section class="portal-vue-ai-main" :class="{ 'has-canvas': !assetView && !scheduleView && !!canvasReport }">
+              <div v-if="scheduleView" class="portal-vue-ai-assets-page ai-schedules-page" data-test="ai-schedule-view">
+                <div class="portal-vue-ai-assets-head">
+                  <div>
+                    <h3>定时任务</h3>
+                    <span class="portal-vue-muted">共 {{ schedules.length }} 个任务（{{ activeScheduleCount }} 个运行中），支持按天 / 周 / 小时自动跑数分析并推送飞书群</span>
+                  </div>
+                  <div class="ai-assets-head-ops">
+                    <div class="ai-assets-search"><span class="ai-ico" v-html="icon('search')"></span><input v-model="scheduleKeyword" type="text" placeholder="搜索任务名称、推送群或内容…" aria-label="搜索定时任务" /></div>
+                    <button type="button" class="ai-assets-filter-btn" :class="{ active: scheduleEnabledOnly }" @click="scheduleEnabledOnly = !scheduleEnabledOnly"><span class="ai-ico" v-html="icon('clock')"></span>仅看运行中</button>
+                    <el-button type="primary" @click="openScheduleModal()">＋ 新建定时任务</el-button>
+                  </div>
+                </div>
+                <div class="ai-schedule-grid">
+                  <article v-for="task in filteredSchedules" :key="task.id" class="ai-schedule-item" :class="{ 'is-paused': !task.enabled }" data-test="ai-schedule-item">
+                    <div class="ai-schedule-item-head">
+                      <div class="ai-schedule-item-title">
+                        <span class="ai-schedule-dot" :class="{ on: task.enabled }"></span>
+                        <strong>{{ task.name }}</strong>
+                      </div>
+                      <el-switch :model-value="task.enabled" size="small" @change="val => toggleScheduleEnabled(task, val)"></el-switch>
+                    </div>
+                    <div class="ai-schedule-meta-chips">
+                      <span class="ai-sch-chip is-accent"><span class="ai-ico" v-html="icon('clock')"></span>{{ formatScheduleDesc(task) }}</span>
+                      <span class="ai-sch-chip">{{ task.channel === '不推送' ? '不推送（仅归档到分组）' : ('观星台飞书机器人' + (task.target ? ' · ' + task.target : '')) }}</span>
+                      <span class="ai-sch-chip">分组：{{ groupNameOf(task.groupId) }}</span>
+                    </div>
+                    <p class="ai-schedule-prompt">{{ task.prompt }}</p>
+                    <div v-if="task.tables && task.tables.length" class="portal-vue-ai-refs">
+                      <el-tag v-for="table in task.tables" :key="table" size="small" effect="plain" class="ai-ref-clickable" @click="inspectTable(table)">{{ table }}</el-tag>
+                    </div>
+                    <div class="ai-schedule-item-foot">
+                      <div class="ai-schedule-run-meta">
+                        <span>上次：{{ task.lastRun || '尚未执行' }}</span>
+                        <span>下次：{{ task.enabled ? (task.nextRun || '按周期调度') : '已暂停' }}</span>
+                      </div>
+                      <div class="ai-schedule-item-ops">
+                        <el-tooltip content="立即试跑一次" placement="top" :show-after="200">
+                          <button type="button" class="ai-sch-icon-btn is-run" aria-label="立即试跑" @click="runScheduleNow(task)"><span class="ai-ico" v-html="icon('play')"></span></button>
+                        </el-tooltip>
+                        <el-tooltip content="编辑配置" placement="top" :show-after="200">
+                          <button type="button" class="ai-sch-icon-btn" aria-label="编辑配置" @click="openScheduleModal(task)"><span class="ai-ico" v-html="icon('edit')"></span></button>
+                        </el-tooltip>
+                        <el-tooltip v-if="task.sourceSessionId && findSession(task.sourceSessionId)" content="打开来源对话" placement="top" :show-after="200">
+                          <button type="button" class="ai-sch-icon-btn" aria-label="打开来源对话" @click="openSessionFromList(task.sourceSessionId)"><span class="ai-ico" v-html="icon('file')"></span></button>
+                        </el-tooltip>
+                        <el-tooltip content="删除任务" placement="top" :show-after="200">
+                          <button type="button" class="ai-sch-icon-btn is-danger" aria-label="删除任务" @click="removeSchedule(task)"><span class="ai-ico" v-html="icon('trash')"></span></button>
+                        </el-tooltip>
+                      </div>
+                    </div>
+                  </article>
+                  <el-empty v-if="!filteredSchedules.length" description="暂无匹配的定时任务，点击右上角新建或在对话中直接让 AI 创建"></el-empty>
+                </div>
+              </div>
               <div v-if="assetView" class="portal-vue-ai-assets-page">
                 <div class="portal-vue-ai-assets-head">
                   <div><h3>分析资产</h3><span class="portal-vue-muted">共 {{ filteredReports.length }} / {{ reports.length }} 份分析报告，点击查看详情，右上角可复制链接分享给同事</span></div>
                   <div class="ai-assets-head-ops">
                     <div class="ai-assets-search"><span class="ai-ico" v-html="icon('search')"></span><input v-model="assetKeyword" type="text" placeholder="搜索报告标题、表或摘要…" aria-label="搜索分析资产" /></div>
                     <button type="button" class="ai-assets-filter-btn" :class="{ active: assetStarOnly }" @click="assetStarOnly = !assetStarOnly"><span class="ai-ico" v-html="icon('star')"></span>仅看收藏</button>
-                    <el-button @click="assetView=false">← 返回对话</el-button>
                   </div>
                 </div>
                 <div class="portal-vue-ai-assets-grid">
@@ -218,8 +571,8 @@
                   <el-empty v-if="!filteredReports.length" :description="reports.length ? '没有匹配的分析报告' : '暂无分析报告，发起一次分析后自动归档到这里'"></el-empty>
                 </div>
               </div>
-              <div v-if="!assetView" class="ai-workspace-split">
-                <div class="ai-workspace-chat-col">
+              <div v-if="!assetView" v-show="!scheduleView" class="ai-workspace-split">
+                <div class="ai-workspace-chat-col" :class="{ 'is-empty-state': !activeSession.messages.length }">
                   <header v-if="activeSession.messages.length" class="ai-chat-head">
                     <strong>{{ activeSession.title }}</strong>
                     <span class="ai-chat-head-meta">{{ activeSession.channel }} · {{ relativeTime(activeSession.time) }}</span>
@@ -229,17 +582,9 @@
                   </header>
                   <div class="portal-vue-ai-chat" ref="chatBox">
                     <ai-empty v-if="!activeSession.messages.length">
-                      <template #media><span class="portal-vue-ai-welcome-logo"><img src="assets/lingxi-mark.svg" alt="灵犀智析" /></span></template>
+                      <template #media><span class="portal-vue-ai-welcome-logo"><img src="assets/lingxi-mark.svg?v=20261215ah" alt="灵犀智析" /></span></template>
                       <template #title>你好，想分析点什么？</template>
-                      <template #description>不知道问什么？点一张卡片，我带你试一遍</template>
-                      <div v-if="capabilityCan.length" class="ai-cap-cards">
-                        <div v-for="item in capabilityCan" :key="item.id" class="ai-cap-card" role="button" tabindex="0" data-test="ai-capability-card" @click="openCapability(item)" @keydown.enter="openCapability(item)">
-                          <span class="ai-cap-card-head"><span class="ai-cap-card-icon ai-ico" v-html="icon(item.icon)"></span><b>{{ item.title }}</b><span class="ai-cap-card-tag"><span class="ai-ico" v-html="icon(item.video ? 'play' : 'image')"></span>{{ item.video ? (item.video.duration || '30 秒') + '看示例' : '图文说明' }}</span></span>
-                          <span class="ai-cap-card-sum">{{ item.summary }}</span>
-                          <span class="ai-cap-card-qs"><button v-for="text in item.examples.slice(0, 3)" :key="text" type="button" class="ai-cap-q" data-test="ai-capability-question" @click.stop="tryCapability(item, text)"><span class="ai-cap-q-text">{{ text }}</span><span class="ai-ico ai-cap-q-go" v-html="icon('chevron-right')"></span></button></span>
-                        </div>
-                      </div>
-                      <button type="button" class="ai-cap-open" data-test="ai-capability-open" @click="openCapabilityDrawer">我暂时做不了什么<span class="ai-ico" v-html="icon('chevron-right')"></span></button>
+                      <template #description>直接提问或 @ 引用数据表，灵犀智析为你自动查数、归因并沉淀报告</template>
                     </ai-empty>
                     <template v-for="(msg, index) in activeSession.messages" :key="index"><ai-marker v-if="msg.contextReset" variant="separator" data-test="ai-context-reset">已切换到「{{ msg.contextReset.to.join("、") }}」，之前针对「{{ msg.contextReset.from.join("、") }}」的对话不再作为上下文</ai-marker><ai-message v-show="!isEmptyMsg(msg)" :role="msg.role" :class="{ 'is-ask': !!msg.ask }">
                       <ai-questionnaire v-if="msg.ask" :ask="msg.ask" :disabled="thinking" @toggle="(q, opt) => toggleAsk(msg.ask, q, opt)" @custom="q => onAskCustom(msg.ask, q)" @submit="submitAsk(msg)" @skip="submitAsk(msg, true)"></ai-questionnaire>
@@ -257,12 +602,45 @@
                           </div>
                           <ai-trace-line v-if="msg.streaming && !msg.html && !msg.reasoning" status="running" icon="spark" :title="(msg.lines && msg.lines[0]) || '正在基于你有权限的数据表进行分析…'" :desc="etaText"></ai-trace-line>
                         </ai-trace>
+                        <div v-if="msg.planSteps && msg.planSteps.length" class="ai-plan-steps is-minimal" data-test="ai-plan-steps">
+                          <div class="ai-plan-steps-head-bar">
+                            <button type="button" class="ai-plan-steps-head" @click="togglePlanSteps(msg)">
+                              <span class="ai-plan-steps-icon ai-ico" v-html="icon('layers')"></span>
+                              <span class="ai-plan-steps-title">{{ msg._replaying ? '正在逐步执行分析…' : ((msg.planMeta && msg.planMeta.summary) || ('已完成 ' + msg.planSteps.length + ' 个分析步骤')) }}</span>
+                              <span v-if="msg.planMeta && msg.planMeta.totalDuration && !msg._replaying" class="ai-plan-steps-dur">· {{ msg.planMeta.totalDuration }}</span>
+                              <span class="ai-plan-steps-chev ai-ico" :class="{ open: isPlanStepsOpen(msg) }" v-html="icon('chevron-right')"></span>
+                            </button>
+                            <button type="button" class="ai-plan-replay-btn" :disabled="msg._replaying" title="重播每一步的执行动画" @click.stop="replayPlanSteps(msg)">
+                              <span class="ai-ico" v-html="icon('refresh')"></span>
+                            </button>
+                          </div>
+                          <ol v-if="isPlanStepsOpen(msg)" class="ai-plan-step-list">
+                            <li v-for="(st, si) in msg.planSteps" :key="st.step + '-' + (msg._replayKey || 0)" class="ai-plan-step" :class="'is-' + (st.status || 'done')" :style="{ '--step-idx': si }">
+                              <div class="ai-plan-step-rail">
+                                <span class="ai-plan-step-node">
+                                  <span v-if="(st.status || 'done') === 'done'" class="ai-ico" v-html="icon('check')"></span>
+                                  <span v-else-if="st.status === 'running'" class="ai-step-spinner" aria-hidden="true"></span>
+                                  <span v-else class="ai-step-num">{{ st.step }}</span>
+                                </span>
+                                <span class="ai-plan-step-line" aria-hidden="true"></span>
+                              </div>
+                              <div class="ai-plan-step-body">
+                                <div class="ai-plan-step-top">
+                                  <strong class="ai-plan-step-name">{{ st.title }}</strong>
+                                  <span v-if="st.status === 'running'" class="ai-plan-step-dur is-live">执行中…</span>
+                                  <span v-else-if="st.duration && st.status !== 'pending'" class="ai-plan-step-dur">{{ st.duration }}</span>
+                                </div>
+                                <p v-if="st.detail && st.status !== 'pending'" class="ai-plan-step-detail">{{ st.detail }}</p>
+                              </div>
+                            </li>
+                          </ol>
+                        </div>
                         <template v-if="msg.reportId"><p v-if="msg.leadMsg" class="portal-vue-ai-report-lead">{{ msg.leadMsg }}</p><div class="portal-vue-ai-report-card">
   <div class="portal-vue-ai-report-card-head"><span class="portal-vue-ai-report-card-file ai-ico" v-html="icon('file')"></span><strong class="portal-vue-ai-report-card-title">{{ reportTitleOf(msg.reportId) }}</strong><button type="button" class="portal-vue-ai-report-open-btn" @click.stop="openReportInCanvas(msg.reportId)">打开展示所有 ›</button></div>
   <div v-if="reportMarkdownOf(msg.reportId)" class="portal-vue-ai-report-preview"><div class="portal-vue-ai-report-body" v-html="reportMarkdownHtmlOf(msg.reportId)"></div></div>
 </div><p v-if="msg.trailMsg" class="portal-vue-ai-report-trail">{{ msg.trailMsg }}</p><div v-if="skillRefs(msg).length || verificationOf(msg)" class="ai-skill-refs" data-test="ai-skill-refs"><template v-if="skillRefs(msg).length"><span class="ai-skill-refs-label">引用了</span><el-tooltip v-for="skill in skillRefs(msg)" :key="skill.id" placement="top" effect="light" :show-after="150" popper-class="ai-theme ai-skill-tip"><template #content><div class="ai-skill-tip-head"><img v-if="skill.iconSrc" class="ai-skill-icon" :src="skill.iconSrc" alt="" /><span v-else class="ai-ico ai-skill-icon" v-html="icon('layers')"></span><b>{{ skill.name }}</b></div><span>{{ skill.desc || '暂无简介' }}</span></template><span class="ai-skill-chip" tabindex="0" data-test="ai-skill-chip"><img v-if="skill.iconSrc" class="ai-skill-icon" :src="skill.iconSrc" alt="" /><span v-else class="ai-ico ai-skill-icon" v-html="icon('layers')"></span>{{ skill.name }}</span></el-tooltip></template><span v-if="verificationOf(msg)" class="ai-verify-badge" :class="'is-' + verificationOf(msg).status" :title="verificationOf(msg).ungrounded.length ? '未在证据中直接命中的数字：' + verificationOf(msg).ungrounded.join('、') : '回答中的核心数字均已在查数证据中核对'" data-test="ai-verify-badge"><span class="ai-ico" v-html="icon(verificationOf(msg).status === 'ok' ? 'shield-check' : 'alert')"></span>{{ verificationOf(msg).label }}</span></div><div v-if="msg.requestId && !msg.streaming" class="portal-vue-ai-feedback"><button type="button" :class="{ on: copiedId === msg.requestId }" :title="copiedId === msg.requestId ? '已复制' : '复制内容'" aria-label="复制内容" data-test="ai-copy-btn" @click="copyMessage(msg)"><span class="ai-ico" v-html="icon(copiedId === msg.requestId ? 'check' : 'copy')"></span></button><button type="button" title="重新生成" aria-label="重新生成" data-test="ai-regen-btn" @click="regenerateMessage(msg)"><span class="ai-ico" v-html="icon('refresh')"></span></button><button type="button" :class="{ on: msg.feedback === 'up' }" title="有帮助" aria-label="有帮助" @click="rateMessage(msg, 'up')"><span class="ai-ico" v-html="icon('up')"></span></button><button type="button" :class="{ on: msg.feedback === 'down' }" title="没帮助" aria-label="没帮助" @click="rateMessage(msg, 'down')"><span class="ai-ico" v-html="icon('down')"></span></button></div><div v-if="showSuggestions(msg)" class="portal-vue-ai-followups" data-test="ai-followups"><span class="portal-vue-ai-followups-label">你还可以问</span><ai-button v-for="text in msg.suggestions" :key="text" class="portal-vue-ai-followup" data-test="ai-followup" @click="askFollowUp(text)">{{ text }}</ai-button></div></template>
                         <template v-else-if="msg.html"><div class="portal-vue-ai-report-body" v-html="msg.html"></div><div v-if="skillRefs(msg).length || verificationOf(msg)" class="ai-skill-refs" data-test="ai-skill-refs"><template v-if="skillRefs(msg).length"><span class="ai-skill-refs-label">引用了</span><el-tooltip v-for="skill in skillRefs(msg)" :key="skill.id" placement="top" effect="light" :show-after="150" popper-class="ai-theme ai-skill-tip"><template #content><div class="ai-skill-tip-head"><img v-if="skill.iconSrc" class="ai-skill-icon" :src="skill.iconSrc" alt="" /><span v-else class="ai-ico ai-skill-icon" v-html="icon('layers')"></span><b>{{ skill.name }}</b></div><span>{{ skill.desc || '暂无简介' }}</span></template><span class="ai-skill-chip" tabindex="0" data-test="ai-skill-chip"><img v-if="skill.iconSrc" class="ai-skill-icon" :src="skill.iconSrc" alt="" /><span v-else class="ai-ico ai-skill-icon" v-html="icon('layers')"></span>{{ skill.name }}</span></el-tooltip></template><span v-if="verificationOf(msg)" class="ai-verify-badge" :class="'is-' + verificationOf(msg).status" :title="verificationOf(msg).ungrounded.length ? '未在证据中直接命中的数字：' + verificationOf(msg).ungrounded.join('、') : '回答中的核心数字均已在查数证据中核对'" data-test="ai-verify-badge"><span class="ai-ico" v-html="icon(verificationOf(msg).status === 'ok' ? 'shield-check' : 'alert')"></span>{{ verificationOf(msg).label }}</span></div><div v-if="msg.requestId && !msg.streaming" class="portal-vue-ai-feedback"><button type="button" :class="{ on: copiedId === msg.requestId }" :title="copiedId === msg.requestId ? '已复制' : '复制内容'" aria-label="复制内容" data-test="ai-copy-btn" @click="copyMessage(msg)"><span class="ai-ico" v-html="icon(copiedId === msg.requestId ? 'check' : 'copy')"></span></button><button type="button" title="重新生成" aria-label="重新生成" data-test="ai-regen-btn" @click="regenerateMessage(msg)"><span class="ai-ico" v-html="icon('refresh')"></span></button><button type="button" :class="{ on: msg.feedback === 'up' }" title="有帮助" aria-label="有帮助" @click="rateMessage(msg, 'up')"><span class="ai-ico" v-html="icon('up')"></span></button><button type="button" :class="{ on: msg.feedback === 'down' }" title="没帮助" aria-label="没帮助" @click="rateMessage(msg, 'down')"><span class="ai-ico" v-html="icon('down')"></span></button></div><div v-if="showSuggestions(msg)" class="portal-vue-ai-followups" data-test="ai-followups"><span class="portal-vue-ai-followups-label">你还可以问</span><ai-button v-for="text in msg.suggestions" :key="text" class="portal-vue-ai-followup" data-test="ai-followup" @click="askFollowUp(text)">{{ text }}</ai-button></div></template>
-                        <template v-else-if="!msg.streaming"><div v-if="msg.images && msg.images.length" class="ai-msg-images"><img v-for="(src, ii) in msg.images" :key="ii" :src="src" alt="提问时附的图片" /></div><p v-for="(line, li) in msg.lines" :key="li">{{ line }}</p><div v-if="msg.confirms" class="portal-vue-ai-confirms"><el-tag v-for="item in msg.confirms" :key="item" size="small" type="info" effect="plain">{{ item }}</el-tag></div><div v-if="msg.refs" class="portal-vue-ai-refs"><el-tag v-for="ref in msg.refs" :key="ref" size="small" effect="plain" class="ai-ref-clickable" @click="inspectTable(ref)">{{ ref }}</el-tag></div></template>
+                        <template v-else-if="!msg.streaming"><div v-if="msg.images && msg.images.length" class="ai-msg-images"><img v-for="(src, ii) in msg.images" :key="ii" :src="src" alt="提问时附的图片" /></div><p v-for="(line, li) in msg.lines" :key="li">{{ line }}</p><div v-if="msg.scheduleCard" class="ai-schedule-card is-minimal" data-test="ai-schedule-card"><div class="ai-sch-min-top"><span class="ai-sch-min-ico ai-ico" v-html="icon('clock')"></span><strong class="ai-sch-min-title">{{ getScheduleLive(msg.scheduleCard).name }}</strong><el-switch :model-value="getScheduleLive(msg.scheduleCard).enabled" size="small" @change="val => toggleScheduleEnabled(getScheduleLive(msg.scheduleCard), val)"></el-switch></div><div class="ai-sch-min-meta"><span>{{ formatScheduleDesc(getScheduleLive(msg.scheduleCard)) }}</span><i>·</i><span>{{ getScheduleLive(msg.scheduleCard).channel === '不推送' ? '不推送' : '观星台飞书机器人' }}</span><i>·</i><span>归入「{{ groupNameOf(getScheduleLive(msg.scheduleCard).groupId) }}」</span></div><p class="ai-sch-min-prompt">{{ getScheduleLive(msg.scheduleCard).prompt }}</p><div class="ai-sch-min-foot"><button type="button" class="ai-sch-min-act" @click="runScheduleNow(getScheduleLive(msg.scheduleCard))"><span class="ai-ico" v-html="icon('play')"></span>试跑</button><button type="button" class="ai-sch-min-act" @click="openScheduleModal(getScheduleLive(msg.scheduleCard))"><span class="ai-ico" v-html="icon('edit')"></span>编辑</button><button type="button" class="ai-sch-min-act is-link" @click="openScheduleView">全部定时任务 ›</button></div></div><div v-if="msg.confirms" class="portal-vue-ai-confirms"><el-tag v-for="item in msg.confirms" :key="item" size="small" type="info" effect="plain">{{ item }}</el-tag></div><div v-if="msg.refs && msg.refs.length" class="portal-vue-ai-refs"><span class="ai-refs-label">引用到的表：</span><el-tag v-for="ref in msg.refs" :key="ref" size="small" effect="plain" class="ai-ref-clickable" @click="inspectTable(ref)">{{ ref }}</el-tag></div><div v-if="msg.role === 'assistant' && msg.requestId" class="portal-vue-ai-feedback"><button type="button" :class="{ on: copiedId === msg.requestId }" :title="copiedId === msg.requestId ? '已复制' : '复制内容'" aria-label="复制内容" @click="copyMessage(msg)"><span class="ai-ico" v-html="icon(copiedId === msg.requestId ? 'check' : 'copy')"></span></button><button type="button" :class="{ on: msg.feedback === 'up' }" title="有帮助" aria-label="有帮助" @click="rateMessage(msg, 'up')"><span class="ai-ico" v-html="icon('up')"></span></button><button type="button" :class="{ on: msg.feedback === 'down' }" title="没帮助" aria-label="没帮助" @click="rateMessage(msg, 'down')"><span class="ai-ico" v-html="icon('down')"></span></button></div><div v-if="showSuggestions(msg)" class="portal-vue-ai-followups" data-test="ai-followups"><span class="portal-vue-ai-followups-label">你还可以问</span><ai-button v-for="text in msg.suggestions" :key="text" class="portal-vue-ai-followup" data-test="ai-followup" @click="askFollowUp(text)">{{ text }}</ai-button></div></template>
                       </ai-bubble>
                     </ai-message></template>
                     <ai-message v-if="thinking && !isStreaming" role="assistant"><ai-trace><ai-trace-line status="running" icon="spark" title="正在基于你有权限的数据表进行分析…" :desc="etaText"></ai-trace-line></ai-trace></ai-message>
@@ -335,6 +713,16 @@
                         <input ref="composerFile" type="file" accept="image/*" multiple hidden @change="onComposerPick" />
                       </template>
                     </ai-prompt-input>
+                  </div>
+                  <div v-if="!activeSession.messages.length" class="ai-empty-dock">
+                    <div v-if="capabilityCan.length" class="ai-cap-cards">
+                      <div v-for="item in capabilityCan" :key="item.id" class="ai-cap-card" role="button" tabindex="0" data-test="ai-capability-card" @click="openCapability(item)" @keydown.enter="openCapability(item)">
+                        <span class="ai-cap-card-head"><span class="ai-cap-card-icon ai-ico" v-html="icon(item.icon)"></span><b>{{ item.title }}</b><span class="ai-cap-card-tag"><span class="ai-ico" v-html="icon(item.video ? 'play' : 'image')"></span>{{ item.video ? (item.video.duration || '30 秒') + '看示例' : '示例' }}</span></span>
+                        <span class="ai-cap-card-sum">{{ item.summary }}</span>
+                        <span class="ai-cap-card-qs"><button v-for="text in item.examples.slice(0, 3)" :key="text" type="button" class="ai-cap-q" data-test="ai-capability-question" @click.stop="tryCapability(item, text)"><span class="ai-cap-q-text">{{ text }}</span><span class="ai-ico ai-cap-q-go" v-html="icon('chevron-right')"></span></button></span>
+                      </div>
+                    </div>
+                    <button type="button" class="ai-cap-open" data-test="ai-capability-open" @click="openCapabilityDrawer">了解能力边界与支持范围<span class="ai-ico" v-html="icon('chevron-right')"></span></button>
                   </div>
                 </div>
                 <aside v-if="canvasReport" class="ai-canvas-pane" data-test="ai-canvas-pane">
@@ -467,6 +855,74 @@
               </div>
             </div>
           </el-dialog>
+          <el-dialog v-model="scheduleDialog" :title="scheduleForm.id ? '编辑定时分析任务' : '新建定时分析任务'" width="560px" append-to-body class="ai-theme ai-schedule-dialog" data-test="ai-schedule-dialog">
+            <el-form label-position="top" size="default" class="ai-schedule-form">
+              <el-form-item label="任务名称">
+                <el-input v-model="scheduleForm.name" placeholder="例如：每日投放消耗与 ROI 异动日报" maxlength="40"></el-input>
+              </el-form-item>
+              <div class="ai-schedule-form-row">
+                <el-form-item label="执行频率">
+                  <el-select v-model="scheduleForm.frequency" style="width:100%">
+                    <el-option label="每天" value="每天"></el-option>
+                    <el-option label="每个工作日（周一至周五）" value="每个工作日"></el-option>
+                    <el-option label="每周（自定义星期）" value="每周"></el-option>
+                    <el-option label="每月（指定日期）" value="每月"></el-option>
+                    <el-option label="每小时" value="每小时"></el-option>
+                  </el-select>
+                </el-form-item>
+                <el-form-item :label="scheduleForm.frequency === '每小时' ? '每小时触发分钟' : '触发时间'">
+                  <el-select v-if="scheduleForm.frequency === '每小时'" v-model="scheduleForm.time" style="width:100%">
+                    <el-option label="整点 (:00)" value="00"></el-option>
+                    <el-option label="15 分 (:15)" value="15"></el-option>
+                    <el-option label="30 分 (:30)" value="30"></el-option>
+                    <el-option label="45 分 (:45)" value="45"></el-option>
+                  </el-select>
+                  <el-time-select v-else v-model="scheduleForm.time" start="00:00" step="00:30" end="23:30" placeholder="选择触发时间" style="width:100%"></el-time-select>
+                </el-form-item>
+              </div>
+              <el-form-item v-if="scheduleForm.frequency === '每周'" label="每周执行日（可多选）">
+                <div class="ai-weekday-pills">
+                  <button v-for="wk in weekdayOptions" :key="wk.value" type="button" class="ai-weekday-pill" :class="{ active: (scheduleForm.weekdays || []).includes(wk.value) }" @click="toggleScheduleWeekday(wk.value)">{{ wk.label }}</button>
+                </div>
+              </el-form-item>
+              <el-form-item v-if="scheduleForm.frequency === '每月'" label="每月执行日期">
+                <el-select v-model="scheduleForm.monthDay" style="width:100%">
+                  <el-option v-for="d in 28" :key="d" :label="'每月 ' + d + ' 日'" :value="d"></el-option>
+                  <el-option label="每月最后一天" :value="31"></el-option>
+                </el-select>
+              </el-form-item>
+              <div class="ai-schedule-form-row">
+                <el-form-item label="定时推送方式">
+                  <el-select v-model="scheduleForm.channel" style="width:100%">
+                    <el-option label="观星台飞书机器人" value="观星台飞书机器人"></el-option>
+                    <el-option label="不推送（仅归档至分组）" value="不推送"></el-option>
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="结果归属分组">
+                  <div class="ai-group-select-row">
+                    <el-select v-model="scheduleForm.groupId" placeholder="选择归属分组" style="flex:1">
+                      <el-option v-for="g in sessionFolders" :key="g.id" :label="g.name" :value="g.id"></el-option>
+                    </el-select>
+                    <el-button size="small" @click="createSessionGroup(true)">＋ 新建</el-button>
+                  </div>
+                </el-form-item>
+              </div>
+              <el-form-item v-if="scheduleForm.channel === '观星台飞书机器人'" label="飞书接收对象（默认推送本人私聊，也可填群名）">
+                <el-input v-model="scheduleForm.target" placeholder="例如：曾祥竞（私聊） 或 增长投放核心群"></el-input>
+              </el-form-item>
+              <el-form-item label="分析指令（到点自动向 AI 提问）">
+                <el-input v-model="scheduleForm.prompt" type="textarea" :rows="3" placeholder="描述需要定时统计的指标、维度与异常预警条件…"></el-input>
+              </el-form-item>
+              <div class="ai-schedule-form-switch">
+                <span>保存后立即启用定时调度</span>
+                <el-switch v-model="scheduleForm.enabled"></el-switch>
+              </div>
+            </el-form>
+            <template #footer>
+              <el-button @click="scheduleDialog = false">取消</el-button>
+              <el-button type="primary" @click="saveScheduleForm">{{ scheduleForm.id ? '保存修改' : '创建并启用' }}</el-button>
+            </template>
+          </el-dialog>
             </section>
           </div>
         </section>
@@ -500,6 +956,16 @@
       historyLastAt: 0,
       reports: analysisReportsSeed.map(report => createAnalysisReport(report)),
       assetView: false,
+      scheduleView: false,
+      schedules: loadInitialSchedules(),
+      sessionFolders: loadInitialSessionGroups(),
+      secCollapse: (() => { try { return { pinned: false, history: false, folders: false, ...JSON.parse(localStorage.getItem("portalAiSecCollapse") || "{}") }; } catch { return { pinned: false, history: false, folders: false }; } })(),
+      regularExpanded: false,
+      weekdayOptions: WEEKDAY_OPTIONS,
+      scheduleKeyword: "",
+      scheduleEnabledOnly: false,
+      scheduleDialog: false,
+      scheduleForm: { id: "", name: "", frequency: "每天", weekdays: ["1"], monthDay: 1, time: "09:00", channel: "观星台飞书机器人", target: "曾祥竞（私聊）", groupId: "GRP_DAILY_PUSH", businessLine: "通用", prompt: "", tables: [], enabled: true, sourceSessionId: "" },
       attachments: [],
       attachBusy: false,
       lastImages: [],
@@ -623,13 +1089,63 @@
         const name=this.mentionTables[this.mentionIndex];
         return name?aiChatHelpers.tableIntro(state.assets.find(asset=>asset.cnName===name),name):null;
       },
-      sessionGroups(){return aiChatHelpers.groupSessionsWithPin(aiChatHelpers.filterSessions(this.sessions,{keyword:this.sessionKeyword,channel:this.sessionChannel}));},
+      filteredSessionsAll(){
+        return aiChatHelpers.filterSessions(this.sessions,{keyword:this.sessionKeyword,channel:this.sessionChannel});
+      },
+      customGroupsView(){
+        const list=this.filteredSessionsAll;
+        return this.sessionFolders.map(folder=>({
+          ...folder,
+          items:list.filter(s=>s.groupId===folder.id)
+        }));
+      },
+      sessionGroups(){
+        const folderIds=new Set(this.sessionFolders.map(f=>f.id));
+        const ungrouped=this.filteredSessionsAll.filter(s=>!s.groupId||!folderIds.has(s.groupId));
+        return aiChatHelpers.groupSessionsWithPin(ungrouped);
+      },
+      pinnedSessionList(){
+        const hit=this.sessionGroups.find(g=>g.key==="pinned");
+        return hit?hit.items:[];
+      },
+      regularGroupsAll(){
+        return this.sessionGroups.filter(g=>g.key!=="pinned");
+      },
+      regularSessionTotal(){
+        return this.regularGroupsAll.reduce((sum,g)=>sum+g.items.length,0);
+      },
+      visibleRegularGroups(){
+        const limit=this.regularExpanded||this.sessionKeyword.trim()?Infinity:3;
+        let remain=limit;
+        const out=[];
+        for(const grp of this.regularGroupsAll){
+          if(remain<=0)break;
+          const items=grp.items.slice(0,remain);
+          if(items.length){out.push({...grp,items});remain-=items.length;}
+        }
+        return out;
+      },
+      hiddenRegularCount(){
+        if(this.regularExpanded||this.sessionKeyword.trim())return 0;
+        return Math.max(0,this.regularSessionTotal-3);
+      },
       filteredReports(){
         const kw=String(this.assetKeyword||"").trim().toLowerCase();
         return this.reports.filter(report=>{
           if(this.assetStarOnly&&!report.starred)return false;
           if(!kw)return true;
           return [report.title,report.scenario,report.summary,...(report.tables||[])].join(" ").toLowerCase().includes(kw);
+        });
+      },
+      activeScheduleCount(){
+        return this.schedules.filter(item=>item.enabled).length;
+      },
+      filteredSchedules(){
+        const kw=String(this.scheduleKeyword||"").trim().toLowerCase();
+        return this.schedules.filter(task=>{
+          if(this.scheduleEnabledOnly&&!task.enabled)return false;
+          if(!kw)return true;
+          return [task.name,task.target,task.channel,task.prompt,task.businessLine,...(task.tables||[])].join(" ").toLowerCase().includes(kw);
         });
       },
       isStreaming(){return (this.activeSession?.messages||[]).some(msg=>msg.streaming);},
@@ -928,6 +1444,7 @@
       },
       newSession(){
         this.assetView=false;
+        this.scheduleView=false;
         this.canvasReportId="";
         const existingEmpty=this.sessions.find(s=>!s.suggested&&(!s.messages||!s.messages.length));
         if(existingEmpty){
@@ -1113,7 +1630,281 @@
       },
       reportMarkdownHtmlOf(reportId){return this.renderMarkdown(this.reportMarkdownOf(reportId));},
       reportMarkdownHtml(report){return this.renderMarkdown(report?.markdown||"");},
-      openSessionFromList(id){this.assetView=false;this.openSession(id);},
+      openSessionFromList(id){this.assetView=false;this.scheduleView=false;this.openSession(id);},
+      openAssetView(){this.scheduleView=false;this.assetView=true;},
+      openScheduleView(){this.assetView=false;this.scheduleView=true;},
+      persistSchedules(){
+        try{localStorage.setItem(SCHEDULE_STORE_KEY,JSON.stringify(this.schedules));}catch{/* 忽略 */}
+      },
+      persistSessionFolders(){
+        try{localStorage.setItem(GROUP_STORE_KEY,JSON.stringify(this.sessionFolders));}catch{/* 忽略 */}
+      },
+      groupNameOf(groupId){
+        const hit=this.sessionFolders.find(g=>g.id===groupId);
+        return hit?hit.name:"未分组";
+      },
+      toggleGroupCollapse(grp){
+        const hit=this.sessionFolders.find(g=>g.id===grp.id);
+        if(hit){hit.collapsed=!hit.collapsed;this.persistSessionFolders();}
+      },
+      toggleSectionCollapse(key){
+        this.secCollapse={...this.secCollapse,[key]:!this.secCollapse[key]};
+        try{localStorage.setItem("portalAiSecCollapse",JSON.stringify(this.secCollapse));}catch{/* 忽略 */}
+      },
+      async createSessionGroup(bindToSchedule=false){
+        try{
+          const {value}=await ep.ElMessageBox.prompt("输入新分组名称（如：每日定时巡检、Q4投放复盘）","新建会话分组",{confirmButtonText:"创建",cancelButtonText:"取消",inputValidator:val=>String(val||"").trim()?"":"请输入分组名称"});
+          const name=String(value||"").trim().slice(0,20);
+          if(!name)return;
+          const created={id:`GRP_${Date.now()}`,name,collapsed:false};
+          this.sessionFolders.push(created);
+          this.persistSessionFolders();
+          if(bindToSchedule===true)this.scheduleForm.groupId=created.id;
+          ep.ElMessage.success(`已新建分组「${name}」`);
+        }catch{/* 取消 */}
+      },
+      async renameSessionGroup(grp){
+        try{
+          const {value}=await ep.ElMessageBox.prompt("输入新的分组名称","重命名分组",{confirmButtonText:"保存",cancelButtonText:"取消",inputValue:grp.name,inputValidator:val=>String(val||"").trim()?"":"不能为空"});
+          const name=String(value||"").trim().slice(0,20);
+          const hit=this.sessionFolders.find(g=>g.id===grp.id);
+          if(hit&&name){hit.name=name;this.persistSessionFolders();}
+        }catch{/* 取消 */}
+      },
+      async removeSessionGroup(grp){
+        if(!await confirmAction("删除分组",`确认删除分组「${grp.name}」？组内会话不会被删除，将回到普通会话记录中。`))return;
+        this.sessionFolders=this.sessionFolders.filter(g=>g.id!==grp.id);
+        this.sessions.forEach(s=>{if(s.groupId===grp.id)s.groupId="";});
+        this.persistSessionFolders();
+        this.persistHistory(true);
+      },
+      moveSessionToGroup(session, groupId){
+        session.groupId=groupId||"";
+        if(groupId){
+          const hit=this.sessionFolders.find(g=>g.id===groupId);
+          if(hit)hit.collapsed=false;
+          ep.ElMessage.success(`已移至分组「${this.groupNameOf(groupId)}」`);
+        }else{
+          ep.ElMessage.success("已移出分组");
+        }
+        this.persistHistory(true);
+      },
+      handleSessionMore(session, cmd){
+        if(cmd==="rename") return this.renameSession(session);
+        if(cmd==="delete") return this.removeSession(session);
+        if(String(cmd||"").startsWith("move:")) return this.moveSessionToGroup(session, String(cmd).slice(5));
+      },
+      toggleScheduleWeekday(val){
+        const list=Array.isArray(this.scheduleForm.weekdays)?[...this.scheduleForm.weekdays]:[];
+        const idx=list.indexOf(val);
+        if(idx>=0){if(list.length>1)list.splice(idx,1);}else list.push(val);
+        this.scheduleForm.weekdays=list;
+      },
+      formatScheduleDesc(task){
+        if(!task)return "";
+        if(task.frequency==="每小时")return `每小时 :${String(task.time||"00").replace(/\D/g,"").padStart(2,"0")}`;
+        if(task.frequency==="每周"){
+          const map={"1":"周一","2":"周二","3":"周三","4":"周四","5":"周五","6":"周六","0":"周日"};
+          const days=(task.weekdays&&task.weekdays.length?task.weekdays:["1"]).map(d=>map[d]||d).join("、");
+          return `每${days} ${task.time||"09:00"}`;
+        }
+        if(task.frequency==="每月"){
+          const d=Number(task.monthDay)||1;
+          return `每月 ${d>=31?"最后一天":`${d}日`} ${task.time||"09:00"}`;
+        }
+        return `${task.frequency||"每天"} ${task.time||"09:00"}`;
+      },
+      isPlanStepsOpen(msg){
+        return msg._stepsOpen !== false;
+      },
+      togglePlanSteps(msg){
+        msg._stepsOpen = !this.isPlanStepsOpen(msg);
+      },
+      replayPlanSteps(msg){
+        if(!msg?.planSteps?.length || msg._replaying) return;
+        msg._stepsOpen = true;
+        msg._replaying = true;
+        msg._replayKey = (msg._replayKey || 0) + 1;
+        msg.planSteps.forEach(st => { st.status = "pending"; });
+        const runStep = idx => {
+          if(idx >= msg.planSteps.length){
+            msg._replaying = false;
+            return;
+          }
+          msg.planSteps[idx].status = "running";
+          setTimeout(() => {
+            msg.planSteps[idx].status = "done";
+            setTimeout(() => runStep(idx + 1), 180);
+          }, 680);
+        };
+        setTimeout(() => runStep(0), 160);
+      },
+      getScheduleLive(card){
+        if(!card)return {};
+        return this.schedules.find(item=>item.id===card.id)||card;
+      },
+      buildCron(freq, time, weekdays, monthDay){
+        if(freq==="每小时"){
+          const mm=parseInt(String(time||"00").replace(/\D/g,""),10);
+          return `${Number.isFinite(mm)?mm:0} * * * *`;
+        }
+        const [hh="9", mm="0"] = String(time||"09:00").split(":");
+        const h = parseInt(hh,10); const m = parseInt(mm,10);
+        const hStr = Number.isFinite(h)?h:9; const mStr = Number.isFinite(m)?m:0;
+        if(freq==="每个工作日") return `${mStr} ${hStr} * * 1-5`;
+        if(freq==="每周") return `${mStr} ${hStr} * * ${(weekdays&&weekdays.length?weekdays:["1"]).join(",")}`;
+        if(freq==="每月") return `${mStr} ${hStr} ${Number(monthDay)>=31?"L":(Number(monthDay)||1)} * *`;
+        return `${mStr} ${hStr} * * *`;
+      },
+      openScheduleModal(task=null, preset=null){
+        const defaultGroup=this.sessionFolders[0]?.id||"";
+        if(task){
+          this.scheduleForm={
+            ...task,
+            weekdays:Array.isArray(task.weekdays)&&task.weekdays.length?[...task.weekdays]:["1"],
+            monthDay:task.monthDay||1,
+            channel:task.channel==="不推送"?"不推送":"观星台飞书机器人",
+            groupId:task.groupId||defaultGroup,
+            tables:[...(task.tables||[])]
+          };
+        }else{
+          this.scheduleForm={
+            id:"",
+            name:preset?.name||"",
+            frequency:preset?.frequency||"每天",
+            weekdays:["1"],
+            monthDay:1,
+            time:preset?.time||"09:00",
+            channel:preset?.channel==="不推送"?"不推送":"观星台飞书机器人",
+            target:preset?.target||`${this.currentUser?.name||"曾祥竞"}（私聊）`,
+            groupId:preset?.groupId||defaultGroup,
+            businessLine:preset?.businessLine||this.activeBusinessLine||"通用",
+            prompt:preset?.prompt||"",
+            tables:preset?.tables?[...preset.tables]:[],
+            enabled:true,
+            sourceSessionId:preset?.sourceSessionId||this.activeId||""
+          };
+        }
+        this.scheduleDialog=true;
+      },
+      saveScheduleForm(){
+        const f=this.scheduleForm;
+        const name=String(f.name||"").trim()||"定时分析任务";
+        const prompt=String(f.prompt||"").trim();
+        if(!prompt){ep.ElMessage.warning("请填写分析指令");return;}
+        const cron=this.buildCron(f.frequency,f.time,f.weekdays,f.monthDay);
+        const desc=this.formatScheduleDesc(f);
+        const nextRun=f.enabled?desc:"已暂停";
+        const channel=f.channel==="不推送"?"不推送":"观星台飞书机器人";
+        const target=channel==="不推送"?"":(String(f.target||"").trim()||`${this.currentUser?.name||"曾祥竞"}（私聊）`);
+        if(f.id){
+          const idx=this.schedules.findIndex(item=>item.id===f.id);
+          if(idx>=0) this.schedules[idx]={...this.schedules[idx],...f,name,prompt,cron,nextRun,channel,target};
+          ep.ElMessage.success("定时任务已更新");
+        }else{
+          const created={
+            ...f,
+            id:`SCH${Date.now()}`,
+            name,prompt,cron,nextRun,channel,target,
+            lastRun:"尚未执行"
+          };
+          this.schedules.unshift(created);
+          ep.ElMessage.success(`已创建定时任务「${name}」，产出将自动归入「${this.groupNameOf(created.groupId)}」`);
+        }
+        this.persistSchedules();
+        this.scheduleDialog=false;
+      },
+      toggleScheduleEnabled(task, val){
+        if(!task)return;
+        const live=this.schedules.find(item=>item.id===task.id)||task;
+        live.enabled=Boolean(val);
+        live.nextRun=live.enabled?this.formatScheduleDesc(live):"已暂停";
+        this.persistSchedules();
+        ep.ElMessage.success(live.enabled?`已启用「${live.name}」`:`已暂停「${live.name}」`);
+      },
+      runScheduleNow(task){
+        if(!task)return;
+        const live=this.schedules.find(item=>item.id===task.id)||task;
+        const nowStr=new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
+        live.lastRun=`今天 ${nowStr} · 试跑成功`;
+        const targetGroupId=live.groupId||this.sessionFolders[0]?.id||"";
+        const folder=this.sessionFolders.find(g=>g.id===targetGroupId);
+        if(folder)folder.collapsed=false;
+        const runSession=createAnalysisSession({
+          title:`${live.name} (${nowStr})`,
+          channel:"工作台对话",
+          scenario:"定时分析",
+          status:"进行中",
+          isScheduled:true,
+          groupId:targetGroupId,
+          messages:[]
+        });
+        this.sessions.unshift(runSession);
+        this.scheduleView=false;
+        this.assetView=false;
+        this.activeId=runSession.id;
+        this.persistSchedules();
+        // 若本地网关可用则真实发起分析；离线原型模式则执行带实时步骤动画的完整分析报告演示
+        if(this.models&&this.models.length){
+          this.persistHistory(true);
+          this.$nextTick(()=>this.sendMessage({question:live.prompt}));
+          ep.ElMessage.success(`已触发「${live.name}」真实执行，结果将归入「${this.groupNameOf(targetGroupId)}」`);
+          return;
+        }
+        const pushNote=live.channel==="观星台飞书机器人"?`已同步通过「观星台飞书机器人」推送至 ${live.target||"本人私聊"}`:"本次配置为不推送，结果已归档在左侧分组中";
+        const demoMsg={
+          role:"assistant",
+          requestId:`REQ_RUN_${Date.now()}`,
+          lines:[],
+          planMeta:{totalDuration:"3.8s",summary:`已完成「${live.name}」定时分析与核验`},
+          planSteps:[
+            {step:1,title:"加载定时任务指令与授权表范围",status:"pending",duration:"0.5s",detail:`已锁定 ${(live.tables||["广告计划日报表"]).join("、")} 的最新分区数据。`},
+            {step:2,title:"拉取周期核心指标并计算环比波动",status:"pending",duration:"1.4s",detail:"汇总总消耗 ¥128.4 万（环比 +14.2%），整体 ROI 2.46，定位异常波动计划 2 条。"},
+            {step:3,title:"生成结构化结论并执行推送策略",status:"pending",duration:"1.9s",detail:pushNote}
+          ],
+          html:[
+            `<h3>${live.name} · 执行结果（${nowStr}）</h3>`,
+            `<blockquote><strong>核心结论</strong>：周期内总消耗 <strong>¥128.4 万</strong>（环比 <strong>+14.2%</strong>），整体转化 ROI 达 <strong>2.46</strong>；其中巨量渠道 CPA 上涨 <strong>+16.8%</strong>（超过 15% 预警阈值），建议优先复查「网赚-02」放量计划。</blockquote>`,
+            `<table class="portal-vue-ai-report-table"><thead><tr><th>业务/渠道维度</th><th class="is-num">消耗(万)</th><th class="is-num">CPA</th><th class="is-num">环比变化</th><th class="is-num">转化 ROI</th></tr></thead><tbody>`,
+            `<tr><td>巨量引擎 · 短剧出海</td><td class="is-num">54.20</td><td class="is-num">¥36.8</td><td class="is-num"><span class="ai-num-delta is-down">+16.8%</span></td><td class="is-num">2.84</td></tr>`,
+            `<tr><td>广点通 · 国内短剧</td><td class="is-num">41.80</td><td class="is-num">¥29.4</td><td class="is-num"><span class="ai-num-delta is-up">-2.1%</span></td><td class="is-num">2.31</td></tr>`,
+            `<tr><td>快手 · 小说拉新</td><td class="is-num">32.40</td><td class="is-num">¥31.2</td><td class="is-num">+3.4%</td><td class="is-num">2.15</td></tr>`,
+            `</tbody></table>`,
+            `<p style="color:var(--muted);font-size:12.5px">调度归档：已归入左侧「${this.groupNameOf(targetGroupId)}」分组 · ${pushNote}。</p>`
+          ].join(""),
+          refs:live.tables||[]
+        };
+        runSession.messages.push({role:"user",lines:[live.prompt]});
+        runSession.messages.push(demoMsg);
+        runSession.status="已完成";
+        this.persistHistory(true);
+        this.$nextTick(()=>{
+          this.replayPlanSteps(runSession.messages[1]);
+          this.enhanceRichViews();
+        });
+        ep.ElMessage.success(`正在执行「${live.name}」，已自动归入「${this.groupNameOf(targetGroupId)}」`);
+      },
+      async removeSchedule(task){
+        if(!await confirmAction("删除定时任务",`确认删除「${task.name}」？删除后将不再自动执行。`))return;
+        this.schedules=this.schedules.filter(item=>item.id!==task.id);
+        this.persistSchedules();
+        ep.ElMessage.success("已删除定时任务");
+      },
+      createScheduleFromMessage(msg){
+        const msgs=this.activeSession?.messages||[];
+        const idx=msgs.indexOf(msg);
+        let q="";
+        for(let i=idx-1;i>=0;i--){
+          if(msgs[i].role==="user"&&msgs[i].lines?.length){q=msgs[i].lines.join(" ");break;}
+        }
+        const tables=msg.refs?.length?msg.refs:(this.activeSession?.tables||[]);
+        this.openScheduleModal(null,{
+          name:(this.activeSession?.title||"定时分析").replace(/^【示例】/,"").slice(0,24)+" · 定时监控",
+          prompt:q||"按周期自动执行当前分析并推送异常结论",
+          tables,
+          sourceSessionId:this.activeSession?.id||""
+        });
+      },
       async shareReport(report){
         report._sharing=true;
         try{
@@ -1406,10 +2197,58 @@
           }
           session.status="已完成";
           session.time=new Date().toLocaleString("zh-CN",{hour12:false}).replaceAll("/","-");
+          const usedTables=(evidenceTables.length?evidenceTables:this.myTables).slice(0,3);
+          const isScheduleIntent=/定时|每天|每周|每小时|定期|推送到|自动发送|\/定时/.test(question);
+          if(isScheduleIntent){
+            const freqMatch=question.match(/每小时|每个工作日|每周一|每周五|每周|每天/);
+            const timeMatch=question.match(/(\d{1,2}[:：]\d{2})|(\d{1,2})\s*点/);
+            const freq=freqMatch?freqMatch[0]==="每周"?"每周一":freqMatch[0]:"每天";
+            const time=timeMatch?(timeMatch[1]?timeMatch[1].replace("：",":"):`${String(timeMatch[2]).padStart(2,"0")}:00`):"09:00";
+            const groupMatch=question.match(/[「“"]([^」”"]{2,18})[」”"]/);
+            const target=groupMatch?groupMatch[1]:"增长投放核心群";
+            const taskObj={
+              id:`SCH${Date.now()}`,
+              name:question.replace(/^(帮我|请)?(建|创建|设|设置)一个?定时(分析)?任务[：:，,]?\s*/,"").slice(0,22)||"每日指标定时监控",
+              frequency:freq,time,cron:this.buildCron(freq,time),
+              channel:"飞书群",target,businessLine:businessLine||"通用",
+              prompt:question,tables:usedTables,enabled:true,
+              lastRun:"尚未执行",nextRun:`${freq} ${time}`,sourceSessionId:session.id
+            };
+            this.schedules.unshift(taskObj);
+            this.persistSchedules();
+            session.messages.push({
+              role:"assistant",requestId:`REQ${Date.now()}`,
+              lines:[`已为你创建定时分析任务并同步至左侧「定时任务」列表，将在 ${freq} ${time} 自动执行并推送至「${target}」：`],
+              planMeta:{totalDuration:"1.9s",summary:"已拆解定时规则并完成调度注册"},
+              planSteps:[
+                {step:1,title:"解析定时周期与推送渠道",tag:"意图解析",status:"done",duration:"0.4s",detail:`识别频率：${freq} ${time}（Cron: ${taskObj.cron}），目标：飞书群「${target}」。`},
+                {step:2,title:"核验关联数据表权限",tag:"口径确认",status:"done",duration:"0.7s",tables:usedTables,detail:`已确认当前账号具备 ${usedTables.length||1} 张关联表查询权限。`},
+                {step:3,title:"写入定时调度并生成确认卡",tag:"任务创建",status:"done",duration:"0.8s",detail:"任务已启用，可在下方卡片随时修改、暂停或立即试跑。"}
+              ],
+              scheduleCard:taskObj,
+              refs:usedTables,
+              suggestions:["把推送时间改成工作日 09:30","立即试跑一次看推送效果","查看全部定时任务"]
+            });
+            return this.$nextTick(()=>{this.$refs.chatBox?.scrollTo({top:this.$refs.chatBox.scrollHeight,behavior:"smooth"});});
+          }
           const lines=this.myTables.length
             ?["本地分析网关未启动（scripts/analysis-gateway.cjs），当前为原型演示回复。","启动方式：RELAY_API_KEY=<中转站Key> node scripts/analysis-gateway.cjs，刷新后即可获得真实分析报告。"]
             :["当前权限组未配置数据表权限，无法发起分析，请联系管理员在「权限组 → 数据表权限」中授权。"];
-          session.messages.push({role:"assistant",lines:[...(askConfirms.length?[`已收到你的补充：${askConfirms.join("；")}。`]:[]),...(businessLine?[assetCandidates.length?`已按「${businessLine}」业务线筛选 ${assetCandidates.length} 张可检索数据表。`:`已按「${businessLine}」业务线限定分析范围。`]:[]),...lines],refs:(evidenceTables.length?evidenceTables:this.myTables).slice(0,3)});
+          const isComplexIntent=/归因|拆解|排查|原因|对比|为什么|分析/.test(question);
+          session.messages.push({
+            role:"assistant",requestId:`REQ${Date.now()}`,
+            lines:[...(askConfirms.length?[`已收到你的补充：${askConfirms.join("；")}。`]:[]),...(businessLine?[assetCandidates.length?`已按「${businessLine}」业务线筛选 ${assetCandidates.length} 张可检索数据表。`:`已按「${businessLine}」业务线限定分析范围。`]:[]),...lines],
+            ...(isComplexIntent?{
+              planMeta:{totalDuration:"4.6s",summary:"已拆解 4 个分析步骤（原型演示）"},
+              planSteps:[
+                {step:1,title:"明确指标口径与分析范围",tag:"口径确认",status:"done",duration:"0.6s",tables:usedTables.slice(0,1),detail:askConfirms.length?`已锁定条件：${askConfirms.join("；")}`:"已匹配核心指标与默认近 7 天时间窗口。"},
+                {step:2,title:"拉取分维度聚合趋势",tag:"查表取数",status:"done",duration:"1.4s",tables:usedTables,detail:`检索 ${usedTables.length||1} 张授权表，提取环比基线与波动区间。`},
+                {step:3,title:"多维下钻定位核心异动因子",tag:"多维归因",status:"done",duration:"1.6s",detail:"计算各维度对总体波动的贡献度并排序。"},
+                {step:4,title:"整理结论与可执行建议",tag:"报告生成",status:"done",duration:"1.0s",detail:"生成结构化结论（接入本地网关后将自动填入真实 StarRocks 查数结果）。"}
+              ]
+            }:{}),
+            refs:usedTables
+          });
           return this.$nextTick(()=>{this.$refs.chatBox?.scrollTo({top:this.$refs.chatBox.scrollHeight,behavior:"smooth"});});
         }
         try{

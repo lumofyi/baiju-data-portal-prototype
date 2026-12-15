@@ -25,6 +25,7 @@
           <div class="portal-vue-toolbar">
             <div class="portal-vue-toolbar-left">
               <el-radio-group v-model="rating" @change="load"><el-radio-button label="">全部</el-radio-button><el-radio-button label="down">👎 差评</el-radio-button><el-radio-button label="up">👍 好评</el-radio-button></el-radio-group>
+              <el-input v-model="keyword" class="portal-vue-search" clearable placeholder="搜索账号、问题、模型或原因" style="width:240px"></el-input>
             </div>
             <div><span class="portal-vue-muted" style="margin-right:12px">共 {{ feedback.summary.total }} 条：👍 {{ feedback.summary.up }} · 👎 {{ feedback.summary.down }}</span><el-button @click="load">刷新</el-button></div>
           </div>
@@ -38,7 +39,7 @@
             <el-table-column label="原因" min-width="200"><template #default="scope">{{ scope.row.comment }}<el-tag v-if="(scope.row.images || []).length" size="small" effect="plain" style="margin-left:6px">截图 {{ scope.row.images.length }}</el-tag></template></el-table-column>
             <el-table-column label="操作" width="130" fixed="right"><template #default="scope"><el-button link type="primary" @click="openDetail(scope.row)">详情</el-button><el-button link type="primary" data-test="feedback-row-context" @click="jumpToContext(scope.row)">上下文</el-button></template></el-table-column>
           </el-table>
-          <div class="portal-vue-pagination"><span>共 {{ feedback.items.length }} 条，当前 {{ rangeOf(feedback.items.length) }}</span><el-pagination v-model:current-page="page" v-model:page-size="pageSize" :page-sizes="[10,20,50]" :total="feedback.items.length" layout="sizes, prev, pager, next"></el-pagination></div>
+          <div class="portal-vue-pagination"><span>共 {{ filteredRows.length }} 条，当前 {{ rangeOf(filteredRows.length) }}</span><el-pagination v-model:current-page="page" v-model:page-size="pageSize" :page-sizes="[10,20,50]" :total="filteredRows.length" layout="sizes, prev, pager, next"></el-pagination></div>
         </section>
         <el-drawer v-model="detailVisible" title="反馈详情" direction="rtl" size="560px" :close-on-click-modal="true" @closed="closeDetail">
           <div v-if="detail" class="fbd">
@@ -63,9 +64,14 @@
         </el-drawer>
       </el-config-provider>
     `,
-    data: () => ({ page: 1, pageSize: 10, detailVisible: false, detail: null, imageUrls: [], imageLoading: false, rating: "", loading: false, feedback: { summary: { total: 0, up: 0, down: 0, byModel: {}, bySkill: {} }, items: [] } }),
+    data: () => ({ page: 1, pageSize: 10, keyword: "", detailVisible: false, detail: null, imageUrls: [], imageLoading: false, rating: "", loading: false, feedback: { summary: { total: 0, up: 0, down: 0, byModel: {}, bySkill: {} }, items: [] } }),
     computed: {
-      pagedRows() { const result = paginate(this.feedback.items, this.page, this.pageSize); if (result.safePage !== this.page) this.page = result.safePage; return result.rows; }
+      filteredRows() {
+        const kw = this.keyword.trim().toLowerCase();
+        if (!kw) return this.feedback.items;
+        return this.feedback.items.filter(item => [item.user, item.question, item.model, item.skill, item.comment, item.answer].join(" ").toLowerCase().includes(kw));
+      },
+      pagedRows() { const result = paginate(this.filteredRows, this.page, this.pageSize); if (result.safePage !== this.page) this.page = result.safePage; return result.rows; }
     },
     methods: {
       rangeOf(total) { if (!total) return "0-0"; return `${(this.page - 1) * this.pageSize + 1}-${Math.min(this.page * this.pageSize, total)}`; },

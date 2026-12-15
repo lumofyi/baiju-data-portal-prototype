@@ -36,7 +36,7 @@
     { id: "ark", label: "火山方舟 ARK", callable: true },
     { id: "custom", label: "自定义兼容端点", callable: true },
     { id: "azure-openai", label: "Azure OpenAI", callable: true },
-    { id: "anthropic", label: "Anthropic 原生", callable: false },
+    { id: "anthropic", label: "Anthropic 原生", callable: true },
     { id: "anthropic-compatible", label: "Anthropic 兼容中转", callable: false },
     { id: "gemini", label: "Google Gemini", callable: false }
   ];

@@ -65,7 +65,7 @@
                   <el-form-item label="描述"><el-input v-model="draft.desc" type="textarea" :rows="2" resize="none" placeholder="一句话说明这个 Skill 解决什么问题；系统按问题动态加载 Skill 时会参考"></el-input></el-form-item>
                 </el-form>
                 <div class="sk-basic-foot">
-                  <span class="portal-vue-muted" style="font-size:12px">只属于某个业务线就选该业务线，所有业务线通用选「全部」；基本信息保存后直接生效，提示词的修改在下方按版本发布。</span>
+                  <span class="portal-vue-muted" style="font-size:12px">只属于某个业务线就选该业务线，所有业务线通用选「通用」；基本信息保存后直接生效，提示词的修改在下方按版本发布。</span>
                   <div class="portal-vue-actions" style="flex:none"><el-button @click="cancelBasic">取消</el-button><el-button type="primary" @click="saveBasic">保存基本信息</el-button></div>
                 </div>
               </template>

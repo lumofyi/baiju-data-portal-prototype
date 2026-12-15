@@ -1,15 +1,20 @@
 /**
  * 页面：工作台（默认个人首页）
- * 看板优先：顶部一句话问 AI，下面直接打开「我常看的看板」。看板多少都能撑住页面：
- *  - 0 个看板：只有问 AI + 申请看板权限的说明
- *  - 1 个看板：看板铺满，不显示切换条
- *  - 多个看板：切换条按「收藏 → 最近看过 → 其他」排，放不下的收进「全部看板」
+ * 结构：
+ *  1. 顶部问候 + 一句话问 AI
+ *  2. 四大功能解锁大卡片（数据看板 / 灵犀智析 / 数仓表目录 / 看板权限中心）：
+ *     - 已授权：高亮解锁态，展示实时数据摘要，点击直达对应功能
+ *     - 未授权：柔雾锁定态，引导通过内置飞书项目「数据小助手」一键发起权限审批
+ *  3. 下方常看看板快捷预览（0 个看板时显示空态说明，1+ 个看板直接打开）
  * 依赖 core.js（window.PortalVue）与 board-view.js（BoardView）。
  */
 (() => {
   "use strict";
   if (!window.PortalVue) return;
-  const { boardSync, bridge, effectiveBoardNames, loginUser, mount, refreshTick, state, track } = window.PortalVue;
+  const {
+    boardSync, bridge, canViewMenu, effectiveBoardNames, ep,
+    loginUser, mount, permissionTables, refreshTick, state, track
+  } = window.PortalVue;
   const icon = window.PortalVue.aiUi?.icon || (() => "");
 
   /* 切换条最多直接显示几个看板；总数不超过 TAB_ALL 时全部平铺 */
@@ -20,6 +25,8 @@
   const storeKey = name => `portalHome:${name}:${loginUser()?.name || "anon"}`;
   function readRecent() { try { const list = JSON.parse(localStorage.getItem(storeKey("recent")) || "[]"); return Array.isArray(list) ? list : []; } catch (error) { return []; } }
   function writeRecent(list) { try { localStorage.setItem(storeKey("recent"), JSON.stringify(list.slice(0, RECENT_MAX))); } catch (error) { /* 无存储时忽略 */ } }
+  function readApprovals() { try { const obj = JSON.parse(localStorage.getItem(storeKey("approvals")) || "{}"); return obj && typeof obj === "object" ? obj : {}; } catch { return {}; } }
+  function writeApprovals(obj) { try { localStorage.setItem(storeKey("approvals"), JSON.stringify(obj)); } catch { /* 无存储时忽略 */ } }
 
   /** 排序：收藏在前，然后按最近看过的先后，其余保持原顺序 */
   function orderBoards(boards, favorites, recent) {
@@ -51,14 +58,14 @@
     template: `
       <el-config-provider :locale="locale">
         <div class="pv-home" data-test="home">
-          <header class="pv-home-hero" :class="{solo: !current}">
+          <header class="pv-home-hero pv-home-hero-featured">
             <div class="pv-home-greet">
               <h1>{{ hello }}，{{ userName }}</h1>
-              <p>{{ boards.length ? '常看的看板已经帮你打开了，有问题直接问一句。' : '有数据上的问题，直接问一句就行。' }}</p>
+              <p>一站式直达核心数据能力；有任何数据问题，直接在下方问灵犀智析。</p>
             </div>
             <form class="pv-home-ask" data-test="home-ask" @submit.prevent="ask()">
               <span class="pv-home-ask-icon" v-html="iconSpark"></span>
-              <input v-model="question" type="text" :placeholder="'问一句，比如：' + suggestions[0]" aria-label="向灵犀智析提问" />
+              <input v-model="question" type="text" :placeholder="'向灵犀智析提问，例如：' + suggestions[0]" aria-label="向灵犀智析提问" />
               <button type="submit" class="pv-home-ask-send" :disabled="!question.trim()" aria-label="发送到灵犀智析" v-html="iconSend"></button>
             </form>
             <div class="pv-home-suggest">
@@ -66,43 +73,189 @@
             </div>
           </header>
 
-          <template v-if="current">
-            <nav v-if="boards.length > 1" class="pv-home-tabs" aria-label="切换看板" data-test="home-tabs">
-              <div class="pv-home-tab-list">
-                <button v-for="board in tabBoards" :key="board.quickBiId" type="button" class="pv-home-tab" :class="{active: board.quickBiId === current.quickBiId}" :title="board.category + ' · ' + board.name" data-test="home-tab" @click="select(board)">
-                  <span v-if="isFavorite(board)" class="pv-home-tab-star" aria-label="已收藏">★</span>{{ board.name }}
-                </button>
-                <el-popover v-if="moreBoards.length" placement="bottom-start" trigger="click" :width="320" popper-class="pv-home-more-pop" v-model:visible="moreOpen">
-                  <template #reference>
-                    <button type="button" class="pv-home-tab more" :class="{active: inMore}" data-test="home-more">{{ inMore ? current.name : '全部看板' }}<em>{{ moreBoards.length }}</em><span class="pv-home-caret">⌄</span></button>
-                  </template>
-                  <el-input v-model="moreKeyword" size="small" clearable placeholder="搜索看板"></el-input>
-                  <div class="pv-home-more-list">
-                    <div v-for="group in moreGroups" :key="group.category" class="pv-home-more-group">
-                      <div class="pv-home-more-title">{{ group.category }}</div>
-                      <button v-for="board in group.items" :key="board.quickBiId" type="button" class="pv-home-more-item" :class="{active: board.quickBiId === current.quickBiId}" @click="select(board); moreOpen=false">{{ board.name }}</button>
-                    </div>
-                    <p v-if="!moreGroups.length" class="pv-home-more-empty">没有匹配的看板</p>
-                  </div>
-                </el-popover>
+          <section class="pv-home-hub" data-test="home-hub">
+            <div class="pv-home-hub-head">
+              <div class="pv-home-hub-title">
+                <h2>核心能力工作台</h2>
+                <span>已解锁 {{ unlockedCount }} / {{ hubCards.length }} 项能力 · 未开通项支持通过飞书「数据小助手」一键发起审批</span>
               </div>
-              <div class="pv-home-tab-actions">
-                <button type="button" class="pv-home-link" :class="{on: isFavorite(current)}" data-test="home-favorite" @click="toggleFavorite(current)">{{ isFavorite(current) ? '★ 已收藏' : '☆ 收藏' }}</button>
+              <div class="pv-hub-mode-seg" role="tablist" aria-label="权限态预览切换" data-test="home-perm-preview">
+                <button type="button" :class="{ active: previewMode === 'real' }" @click="previewMode = 'real'">当前账号权限</button>
+                <button type="button" :class="{ active: previewMode === 'demo_locked' }" @click="previewMode = 'demo_locked'">演示：未授权审批态</button>
               </div>
-            </nav>
-            <board-view :key="current.quickBiId" :board="current"></board-view>
-          </template>
+            </div>
 
-          <section v-else class="pv-home-empty" data-test="home-empty">
-            <span class="pv-home-empty-icon" v-html="iconGrid"></span>
-            <div><strong>还没有可查看的看板</strong><p>看板权限由所在部门的管理员开通，开通后常看的看板会直接显示在这里。AI 只会用你有权限的数据回答。</p></div>
+            <div class="pv-hub-grid">
+              <article
+                v-for="card in hubCards"
+                :key="card.id"
+                class="pv-hub-card"
+                :class="{ 'is-unlocked': card.unlocked, 'is-locked': !card.unlocked && !card.pending, 'is-pending': !card.unlocked && card.pending }"
+                :data-test="'hub-card-' + card.id"
+                @click="onCardClick(card)"
+              >
+                <div class="pv-hub-card-visual">
+                  <img :src="card.bgImage" alt="" loading="lazy" />
+                  <div class="pv-hub-card-top">
+                    <span class="pv-hub-card-icon" v-html="card.iconHtml"></span>
+                    <span v-if="card.unlocked" class="pv-hub-status is-unlocked"><i class="pv-hub-dot"></i>已解锁</span>
+                    <span v-else-if="card.pending" class="pv-hub-status is-pending"><i class="pv-hub-dot"></i>审批中</span>
+                    <span v-else class="pv-hub-status is-locked">未开通</span>
+                  </div>
+                </div>
+
+                <div class="pv-hub-card-content">
+                  <div class="pv-hub-card-main">
+                    <div class="pv-hub-card-name-row">
+                      <h3>{{ card.title }}</h3>
+                      <span v-if="card.subtitle" class="pv-hub-card-sub">{{ card.subtitle }}</span>
+                    </div>
+                    <p class="pv-hub-card-desc">{{ card.desc }}</p>
+                  </div>
+
+                  <div class="pv-hub-card-metric">
+                    <strong>{{ card.unlocked ? card.metricValue : (card.pending ? '飞书审批流转中' : '暂未获得授权') }}</strong>
+                    <span>{{ card.unlocked ? card.metricLabel : (card.pending ? ('单号：' + card.approvalId) : card.lockHint) }}</span>
+                  </div>
+
+                  <div v-if="card.tags && card.tags.length" class="pv-hub-card-tags">
+                    <span v-for="tag in card.tags" :key="tag">{{ tag }}</span>
+                  </div>
+
+                  <div class="pv-hub-card-foot" @click.stop>
+                    <button v-if="card.unlocked" type="button" class="pv-hub-cta is-primary" @click="enterCard(card)">
+                      <span>{{ card.ctaText }}</span>
+                      <span class="pv-hub-cta-arrow">→</span>
+                    </button>
+                    <button v-else-if="card.alwaysBrowse" type="button" class="pv-hub-cta is-feishu" :data-test="'hub-apply-' + card.id" @click="enterCard(card)">
+                      <img class="pv-feishu-ico" src="assets/feishu-icon.svg?v=20261201a" alt="" />
+                      <span>{{ card.browseApplyText || '查看所有表地图并申请' }}</span>
+                      <span class="pv-hub-cta-arrow">→</span>
+                    </button>
+                    <template v-else-if="card.pending">
+                      <button type="button" class="pv-hub-cta is-pending-btn" @click="openApprovalModal(card)">查看审批单</button>
+                      <button type="button" class="pv-hub-cta is-sim-btn" @click="simulateApprove(card)">模拟通过</button>
+                    </template>
+                    <button v-else type="button" class="pv-hub-cta is-feishu" :data-test="'hub-apply-' + card.id" @click="openApprovalModal(card)">
+                      <img class="pv-feishu-ico" src="assets/feishu-icon.svg?v=20261201a" alt="" />
+                      <span>数据小助手一键审批</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
           </section>
+
+          <div class="pv-home-board-hidden" hidden>
+            <template v-if="current">
+              <nav v-if="boards.length > 1" class="pv-home-tabs" aria-label="切换看板" data-test="home-tabs">
+                <div class="pv-home-tab-list">
+                  <button v-for="board in tabBoards" :key="board.quickBiId" type="button" class="pv-home-tab" :class="{active: board.quickBiId === current.quickBiId}" :title="board.category + ' · ' + board.name" data-test="home-tab" @click="select(board)">
+                    <span v-if="isFavorite(board)" class="pv-home-tab-star" aria-label="已收藏">★</span>{{ board.name }}
+                  </button>
+                  <el-popover v-if="moreBoards.length" placement="bottom-start" trigger="click" :width="320" popper-class="pv-home-more-pop" v-model:visible="moreOpen">
+                    <template #reference>
+                      <button type="button" class="pv-home-tab more" :class="{active: inMore}" data-test="home-more">{{ inMore ? current.name : '全部看板' }}<em>{{ moreBoards.length }}</em><span class="pv-home-caret">⌄</span></button>
+                    </template>
+                    <el-input v-model="moreKeyword" size="small" clearable placeholder="搜索看板"></el-input>
+                    <div class="pv-home-more-list">
+                      <div v-for="group in moreGroups" :key="group.category" class="pv-home-more-group">
+                        <div class="pv-home-more-title">{{ group.category }}</div>
+                        <button v-for="board in group.items" :key="board.quickBiId" type="button" class="pv-home-more-item" :class="{active: board.quickBiId === current.quickBiId}" @click="select(board); moreOpen=false">{{ board.name }}</button>
+                      </div>
+                      <p v-if="!moreGroups.length" class="pv-home-more-empty">没有匹配的看板</p>
+                    </div>
+                  </el-popover>
+                </div>
+                <div class="pv-home-tab-actions">
+                  <button type="button" class="pv-home-link" :class="{on: isFavorite(current)}" data-test="home-favorite" @click="toggleFavorite(current)">{{ isFavorite(current) ? '★ 已收藏' : '☆ 收藏' }}</button>
+                </div>
+              </nav>
+              <board-view :key="current.quickBiId" :board="current"></board-view>
+            </template>
+
+            <section v-else class="pv-home-empty" data-test="home-empty">
+              <span class="pv-home-empty-icon" v-html="iconGrid"></span>
+              <div><strong>还没有可查看的看板</strong><p>看板权限由所在部门的管理员开通，开通后常看的看板会直接显示在这里。AI 只会用你有权限的数据回答。</p></div>
+            </section>
+          </div>
+
+          <el-dialog v-model="approvalDialog" width="540px" append-to-body class="pv-approval-dialog" data-test="home-approval-dialog">
+            <template #header>
+              <div class="pv-apv-head">
+                <span class="pv-apv-feishu-badge"><img src="assets/feishu-icon.svg?v=20261201a" alt="" /></span>
+                <div>
+                  <strong>飞书 · 数据小助手 一键权限审批</strong>
+                  <span>自动带入飞书身份并发起原生审批单，通过后自动解锁工作台能力</span>
+                </div>
+              </div>
+            </template>
+            <div v-if="approvalTarget" class="pv-apv-body">
+              <div class="pv-apv-meta">
+                <div><span>申请人</span><strong>{{ userName }}（{{ userDept }}）</strong></div>
+                <div><span>飞书身份</span><code>{{ userFeishuId }}</code></div>
+                <div><span>申请能力</span><strong>{{ approvalTarget.title }}</strong></div>
+              </div>
+              <el-form label-position="top" class="pv-apv-form">
+                <el-form-item label="申请访问范围（可多选）">
+                  <div class="pv-apv-scopes">
+                    <button
+                      v-for="sc in approvalTarget.applyScopes"
+                      :key="sc"
+                      type="button"
+                      class="pv-apv-scope-chip"
+                      :class="{ active: approvalForm.scopes.includes(sc) }"
+                      @click="toggleApprovalScope(sc)"
+                    >{{ sc }}</button>
+                  </div>
+                </el-form-item>
+                <el-form-item label="申请用途说明">
+                  <el-input v-model="approvalForm.reason" type="textarea" :rows="3" placeholder="简述业务场景与需要的数据范围，便于审批人快速通过…"></el-input>
+                </el-form-item>
+              </el-form>
+              <div class="pv-apv-flow">
+                <div class="pv-apv-flow-title">审批流转路径（由「数据小助手」自动推送飞书卡片）</div>
+                <div class="pv-apv-flow-steps">
+                  <span><b>1</b> 飞书一键提单</span>
+                  <i>→</i>
+                  <span><b>2</b> 直属主管 / 数据管理员审批</span>
+                  <i>→</i>
+                  <span><b>3</b> 回调自动写入权限组并解锁</span>
+                </div>
+              </div>
+            </div>
+            <template #footer>
+              <div class="pv-apv-footer">
+                <span class="pv-apv-api-hint">对接接口：<code>POST /open-apis/approval/v4/instances</code></span>
+                <div class="pv-apv-footer-btns">
+                  <el-button @click="approvalDialog = false">取消</el-button>
+                  <el-button type="primary" :loading="approvalSubmitting" @click="submitFeishuApproval">一键发起飞书审批</el-button>
+                </div>
+              </div>
+            </template>
+          </el-dialog>
         </div>
       </el-config-provider>
     `,
-    data: () => ({ question: "", currentId: "", recent: readRecent(), moreOpen: false, moreKeyword: "", hour: new Date().getHours() }),
+    data: () => ({
+      question: "",
+      currentId: "",
+      recent: readRecent(),
+      moreOpen: false,
+      moreKeyword: "",
+      hour: new Date().getHours(),
+      previewMode: "real",
+      approvals: readApprovals(),
+      demoUnlocked: {},
+      approvalDialog: false,
+      approvalTarget: null,
+      approvalSubmitting: false,
+      approvalForm: { scopes: [], reason: "" }
+    }),
     computed: {
       userName() { refreshTick.value; return loginUser()?.name || ""; },
+      userDept() { refreshTick.value; return loginUser()?.dept || "数据平台部"; },
+      userFeishuId() { refreshTick.value; return loginUser()?.feishu || "ou_feishu_current"; },
       hello() { return greeting(this.hour); },
       iconSpark: () => icon("spark"),
       iconSend: () => icon("send"),
@@ -113,6 +266,109 @@
         const allowed = effectiveBoardNames(loginUser());
         const online = state.boards.filter(board => board.status === "已上线" && allowed.has(board.name));
         return orderBoards(online, state.favorites, this.recent);
+      },
+      myTableCount() {
+        refreshTick.value;
+        try { return (permissionTables ? permissionTables(loginUser()) : []).length; } catch { return state.assets?.length || 0; }
+      },
+      totalTableCount() {
+        refreshTick.value;
+        return state.assets?.length || 0;
+      },
+      onlineBoardCount() {
+        refreshTick.value;
+        return (state.boards || []).filter(b => b.status === "已上线").length;
+      },
+      hubCards() {
+        refreshTick.value;
+        const demoLockIds = new Set(["tables", "board-perm"]);
+        const isLockedByDemo = id => this.previewMode === "demo_locked" && demoLockIds.has(id) && !this.demoUnlocked[id];
+        const checkMenu = menu => (typeof canViewMenu === "function" ? canViewMenu(menu) : true);
+        const mk = item => {
+          const unlocked = item.realUnlocked && !isLockedByDemo(item.id);
+          const apv = this.approvals[item.id];
+          return {
+            ...item,
+            unlocked,
+            pending: !unlocked && Boolean(apv),
+            approvalId: apv?.id || ""
+          };
+        };
+        return [
+          mk({
+            id: "boards",
+            title: "数据看板",
+            subtitle: "Quick BI",
+            bgImage: "assets/hub-card-boards.png?v=20261215p",
+            desc: "查看日常经营、投放与转化大盘，支持按收藏与最近访问快速切换。",
+            page: "数据看板",
+            iconHtml: icon("trend") || icon("grid"),
+            realUnlocked: checkMenu("数据看板") && this.boards.length > 0,
+            metricValue: `${this.boards.length} 张`,
+            metricLabel: "已授权可查看看板",
+            lockHint: "需开通「数据看板」查看权限",
+            tags: this.boards.slice(0, 2).map(b => b.name),
+            ctaText: "进入数据看板",
+            applyScopes: ["大盘经营看板", "渠道投放日报", "产品 ROI 看板", "财务对账看板"]
+          }),
+          mk({
+            id: "ai",
+            title: "灵犀智析",
+            subtitle: "AI 分析",
+            bgImage: "assets/hub-card-ai.png?v=20261215p",
+            desc: "自然语言查数、复杂问题分步归因、一键沉淀报告与定时推送飞书群。",
+            page: "灵犀智析",
+            iconHtml: icon("spark"),
+            realUnlocked: checkMenu("灵犀智析"),
+            metricValue: `${this.myTableCount} 张表`,
+            metricLabel: "AI 可安全检索范围",
+            lockHint: "需开通「灵犀智析」AI 分析权限",
+            tags: ["智能查数", "步骤拆解", "定时推送"],
+            ctaText: "开始 AI 对话分析",
+            applyScopes: ["灵犀智析基础对话", "复杂归因与报告生成", "定时分析任务推送"]
+          }),
+          mk({
+            id: "tables",
+            title: "星图集市",
+            subtitle: "Data Atlas · 数据表",
+            bgImage: "assets/hub-card-tables.png?v=20261215p",
+            desc: "按业务需求智能推荐合适数据表，查看通俗表解读、字段口径并支持飞书一键开权。",
+            page: "星图集市",
+            atlasTab: "tables",
+            alwaysBrowse: true,
+            browseApplyText: "进入星图集市挑表申请",
+            iconHtml: icon("database"),
+            realUnlocked: checkMenu("星图集市") || checkMenu("表管理") || this.myTableCount > 0,
+            metricValue: `${this.myTableCount} / ${Math.max(this.totalTableCount, this.myTableCount)}`,
+            metricLabel: "已授权 / 总数据表",
+            lockHint: `可浏览全部 ${Math.max(this.totalTableCount, this.myTableCount)} 张表，按需勾选发起飞书审批`,
+            tags: ["智能推荐表", "字段业务口径", "飞书一键开权"],
+            ctaText: "进入星图集市找表",
+            applyScopes: ["广告计划日报表", "渠道归因明细", "用户画像标签明细表", "权益-账号维度消耗统计表"]
+          }),
+          mk({
+            id: "board-perm",
+            title: "看板权限中心",
+            subtitle: "星图集市 · 看看板",
+            bgImage: "assets/hub-card-perm.png?v=20261215p",
+            desc: "浏览全部已上线看板、查看每张看板有哪些人能看，未开通支持飞书一键申请。",
+            page: "星图集市",
+            atlasTab: "boards",
+            alwaysBrowse: true,
+            browseApplyText: "浏览全部看板并申请",
+            iconHtml: icon("shield-check") || icon("layers"),
+            realUnlocked: checkMenu("看板管理"),
+            metricValue: `${this.onlineBoardCount} 张`,
+            metricLabel: "已上线看板 · 可查可见人",
+            lockHint: `可浏览全部 ${this.onlineBoardCount} 张看板，一键发起飞书审批`,
+            tags: ["我的看板权限", "可见成员名单", "一键申权"],
+            ctaText: "查看看板与可见人",
+            applyScopes: ["查看本人已授权看板清单", "查看看板可见人员名单", "看板协作者权限管理"]
+          })
+        ];
+      },
+      unlockedCount() {
+        return this.hubCards.filter(card => card.unlocked).length;
       },
       current() { return this.boards.find(board => board.quickBiId === this.currentId) || this.boards[0] || null; },
       tabBoards() { return this.boards.length <= TAB_ALL ? this.boards : this.boards.slice(0, TAB_LIMIT); },
@@ -139,6 +395,65 @@
     beforeUnmount() { window.removeEventListener("portal:page-change", this.pageHandler); },
     methods: {
       trackVisit() { if (bridge.getPage() === "工作台" && this.current) track.startBoardVisit(this.current); },
+      onCardClick(card) {
+        if (card.unlocked || card.alwaysBrowse) this.enterCard(card);
+        else this.openApprovalModal(card);
+      },
+      enterCard(card) {
+        if (!card?.page) return;
+        bridge.setPage(card.page);
+        if (card.atlasTab && typeof window.openTableMapTab === "function") {
+          this.$nextTick(() => window.openTableMapTab(card.atlasTab));
+        }
+      },
+      openApprovalModal(card) {
+        this.approvalTarget = card;
+        const existing = this.approvals[card.id];
+        this.approvalForm = {
+          scopes: existing?.scopes?.length ? [...existing.scopes] : card.applyScopes.slice(0, 2),
+          reason: existing?.reason || `日常业务分析需要访问「${card.title}」，申请开通对应数据查看权限。`
+        };
+        this.approvalDialog = true;
+      },
+      toggleApprovalScope(scope) {
+        const idx = this.approvalForm.scopes.indexOf(scope);
+        if (idx >= 0) this.approvalForm.scopes.splice(idx, 1);
+        else this.approvalForm.scopes.push(scope);
+      },
+      submitFeishuApproval() {
+        if (!this.approvalTarget) return;
+        if (!this.approvalForm.scopes.length) {
+          ep?.ElMessage?.warning("请至少选择一项申请范围");
+          return;
+        }
+        this.approvalSubmitting = true;
+        const card = this.approvalTarget;
+        const instanceId = `FS-APV-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+        setTimeout(() => {
+          this.approvals = {
+            ...this.approvals,
+            [card.id]: {
+              id: instanceId,
+              title: card.title,
+              scopes: [...this.approvalForm.scopes],
+              reason: this.approvalForm.reason,
+              createdAt: new Date().toLocaleString("zh-CN", { hour12: false })
+            }
+          };
+          writeApprovals(this.approvals);
+          this.approvalSubmitting = false;
+          this.approvalDialog = false;
+          ep?.ElMessage?.success(`已通过飞书「数据小助手」发起审批（单号 ${instanceId}），审批通过后将自动解锁`);
+        }, 350);
+      },
+      simulateApprove(card) {
+        this.demoUnlocked = { ...this.demoUnlocked, [card.id]: true };
+        const next = { ...this.approvals };
+        delete next[card.id];
+        this.approvals = next;
+        writeApprovals(next);
+        ep?.ElMessage?.success(`飞书审批已通过，「${card.title}」已自动解锁并高亮！`);
+      },
       select(board) {
         this.remember(board);
         this.currentId = board.quickBiId;
