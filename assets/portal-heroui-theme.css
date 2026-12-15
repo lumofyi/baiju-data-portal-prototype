@@ -6818,22 +6818,30 @@ html[data-theme="dark"] .el-table th.el-table__cell {
 }
 
 
-/* 修复数据看板左侧目录头部「72」与「<」收起按钮重叠：改为标准 Flex 并排 */
+/* 修复数据看板左侧目录头部「72」与「<」收起按钮对齐（< 在父容器右上角，头部右侧留出 32px） */
+.portal-vue-directory-aside {
+  position: relative;
+}
+
 .portal-vue-directory-head {
   display: flex !important;
   align-items: center !important;
   gap: 6px !important;
-  padding: 2px 4px 10px !important;
+  padding: 2px 32px 10px 4px !important;
 }
 
-.portal-vue-directory-head strong {
+.portal-vue-directory-head > span:first-child {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--foreground) !important;
   margin-right: auto !important;
 }
 
 .portal-vue-directory-collapse {
-  position: static !important;
-  transform: none !important;
-  flex: none !important;
+  position: absolute !important;
+  top: 11px !important;
+  right: 10px !important;
+  z-index: 2;
 }
 
 
