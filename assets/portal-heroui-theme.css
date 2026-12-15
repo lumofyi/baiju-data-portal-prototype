@@ -7069,3 +7069,828 @@ html[data-theme="dark"] .el-table th.el-table__cell {
   font-weight: 600 !important;
   box-shadow: var(--surface-shadow) !important;
 }
+
+
+/* ==========================================================================
+   25. 全站二级页面（编辑/新增/详情/全屏表单/抽屉）HeroUI v3 视觉与精致字号体系
+   覆盖：人群包编辑、数据开放平台 API 编辑、数据告警规则、表详情、维表数据、
+        AI 知识库详情、Skill 详情、权限配置/只读详情、工具箱二级页、业务线视图及公用整页表单
+   ========================================================================== */
+
+/* ---- 25.1 全局二级页面字体阶梯与控件尺度精瘦化（告别 14px/38px 臃肿感） ---- */
+#cpVueModule,
+.portal-vue-form-page,
+.cp-vue-form-page,
+.portal-vue-alert-form,
+.pf-dialog,
+.el-drawer,
+.el-dialog {
+  --el-font-size-base: 13px;
+  --el-component-size: 32px;
+  --el-component-size-small: 28px;
+}
+
+#cpVueModule {
+  font-size: 13px !important;
+}
+
+#cpVueModule .el-input__wrapper,
+#cpVueModule .el-select__wrapper,
+.portal-vue-form-page .el-input__wrapper,
+.portal-vue-form-page .el-select__wrapper,
+.portal-vue-alert-form .el-input__wrapper,
+.portal-vue-alert-form .el-select__wrapper,
+.pf-dialog .el-input__wrapper,
+.pf-dialog .el-select__wrapper {
+  min-height: 32px !important;
+}
+
+#cpVueModule .el-input__inner,
+#cpVueModule .el-textarea__inner,
+#cpVueModule .el-select__placeholder,
+#cpVueModule .el-select__selected-item,
+#cpVueModule .el-radio__label,
+#cpVueModule .el-checkbox__label,
+.portal-vue-form-page .el-input__inner,
+.portal-vue-form-page .el-textarea__inner,
+.portal-vue-form-page .el-select__placeholder,
+.portal-vue-form-page .el-select__selected-item,
+.portal-vue-form-page .el-radio__label,
+.portal-vue-form-page .el-checkbox__label,
+.portal-vue-alert-form .el-input__inner,
+.portal-vue-alert-form .el-textarea__inner,
+.portal-vue-alert-form .el-select__placeholder,
+.portal-vue-alert-form .el-select__selected-item,
+.pf-dialog .el-input__inner,
+.pf-dialog .el-textarea__inner,
+.pf-dialog .el-select__placeholder,
+.pf-dialog .el-select__selected-item {
+  font-size: 13px !important;
+}
+
+#cpVueModule .el-button:not(.is-link):not(.is-text),
+.portal-vue-form-page .el-button:not(.is-link):not(.is-text),
+.portal-vue-alert-form .el-button:not(.is-link):not(.is-text),
+.pf-dialog .el-button:not(.is-link):not(.is-text) {
+  min-height: 32px !important;
+  height: 32px;
+  padding: 0 14px !important;
+  font-size: 13px !important;
+}
+
+/* 二级页表单标签统一：13px、柔和字重、与 32px 控件精准居中对齐 */
+.cp-vue-section .el-form-item__label,
+.portal-vue-form-page .el-form-item__label,
+.portal-vue-alert-form .el-form-item__label,
+.portal-vue-dialog-form .el-form-item__label,
+.pf-dialog .el-form-item__label {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 32px !important;
+  color: var(--foreground-secondary) !important;
+}
+
+.portal-vue-dialog-form .el-form-item {
+  margin-bottom: 14px !important;
+}
+
+.portal-vue-dialog-form .el-form-item__label {
+  padding-bottom: 5px !important;
+  line-height: 20px !important;
+}
+
+/* ---- 25.2 二级页主容器与顶部返回头统一（去硬竖线、胶囊返回、15.5px 精致标题） ---- */
+.portal-vue-form-page,
+.cp-vue-form-page {
+  padding: 0 22px 84px !important;
+  background: var(--surface) !important;
+  border: 0 !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+.portal-vue-form-header {
+  padding: 13px 0 !important;
+  margin-bottom: 16px !important;
+  border-bottom: 1px solid var(--separator) !important;
+}
+
+.portal-vue-form-header .el-page-header__header {
+  min-height: 30px;
+}
+
+.portal-vue-form-header .el-page-header__left {
+  gap: 8px !important;
+  margin-right: 0 !important;
+}
+
+.portal-vue-form-header .el-page-header__back {
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--foreground-secondary) !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.portal-vue-form-header .el-page-header__back:hover {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground) !important;
+}
+
+.portal-vue-form-header .el-page-header__icon {
+  font-size: 13px !important;
+  margin-right: 3px !important;
+}
+
+.portal-vue-form-header .el-page-header__title {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: inherit !important;
+}
+
+.portal-vue-form-header .el-divider--vertical {
+  display: none !important;
+}
+
+.portal-vue-form-header .el-page-header__content {
+  margin-left: 4px;
+  font-size: 15.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.015em;
+  color: var(--foreground) !important;
+}
+
+.cp-vue-form-intro {
+  padding: 14px 0 !important;
+  border-bottom: 1px solid var(--separator) !important;
+}
+
+.cp-vue-form-intro h2 {
+  font-size: 15.5px !important;
+  line-height: 24px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.cp-vue-form-intro p {
+  font-size: 12px !important;
+  color: var(--muted) !important;
+}
+
+/* 底部悬浮提交条精瘦至 56px */
+.portal-vue-form-actions,
+.cp-vue-footer,
+.portal-vue-knowledge-floating {
+  min-height: 56px !important;
+  padding: 10px 28px !important;
+  gap: 10px !important;
+}
+
+.portal-vue-form-actions .el-button,
+.cp-vue-footer .el-button,
+.portal-vue-knowledge-floating .el-button {
+  min-width: 88px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 13px !important;
+}
+
+/* ---- 25.3 全局 <el-radio-group> 分段按钮升级为 HeroUI 胶囊分段滑块（彻底消灭刺眼大蓝方块） ---- */
+.el-radio-group:has(.el-radio-button),
+.cp-vue-category,
+.cp-vue-mode {
+  display: inline-flex !important;
+  align-items: center;
+  padding: 3px !important;
+  border-radius: 999px !important;
+  background: var(--fill) !important;
+  gap: 2px !important;
+}
+
+.el-radio-group:has(.el-radio-button) .el-radio-button,
+.cp-vue-category .el-radio-button,
+.cp-vue-mode .el-radio-button {
+  margin: 0 !important;
+}
+
+.el-radio-group:has(.el-radio-button) .el-radio-button__inner,
+.cp-vue-category .el-radio-button__inner,
+.cp-vue-mode .el-radio-button__inner {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 84px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.el-radio-group:has(.el-radio-button) .el-radio-button__inner:hover,
+.cp-vue-category .el-radio-button__inner:hover,
+.cp-vue-mode .el-radio-button__inner:hover {
+  color: var(--foreground) !important;
+}
+
+.el-radio-group:has(.el-radio-button) .el-radio-button.is-active .el-radio-button__inner,
+.el-radio-group:has(.el-radio-button) .el-radio-button__original-radio:checked + .el-radio-button__inner,
+.cp-vue-category .el-radio-button.is-active .el-radio-button__inner,
+.cp-vue-category .el-radio-button__original-radio:checked + .el-radio-button__inner,
+.cp-vue-mode .el-radio-button.is-active .el-radio-button__inner,
+.cp-vue-mode .el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: var(--surface) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+/* ---- 25.4 数据开放平台 · 新增 / 编辑 API（.portal-vue-api-layout） ---- */
+.portal-vue-api-layout {
+  height: calc(100vh - 204px) !important;
+  min-height: 580px !important;
+  grid-template-columns: 320px minmax(0, 1fr) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+  background: var(--surface) !important;
+}
+
+.portal-vue-api-picker,
+.portal-vue-api-config {
+  grid-template-rows: 46px minmax(0, 1fr) !important;
+}
+
+.portal-vue-api-picker {
+  border-right: 1px solid var(--separator) !important;
+  background: #fcfcfd !important;
+}
+
+html[data-theme="dark"] .portal-vue-api-picker {
+  background: #141418 !important;
+}
+
+.portal-vue-form-panel-head {
+  height: 46px !important;
+  padding: 0 16px !important;
+  border-bottom: 1px solid var(--separator) !important;
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-form-panel-body {
+  padding: 14px 16px !important;
+}
+
+.portal-vue-source-item {
+  margin-top: 8px !important;
+  padding: 9px 11px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.portal-vue-source-item:hover {
+  background: var(--surface-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--border-strong) !important;
+}
+
+.portal-vue-source-item:has(.el-checkbox.is-checked) {
+  background: var(--accent-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--accent-soft-border) !important;
+}
+
+.portal-vue-source-item strong {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--foreground) !important;
+  line-height: 1.4;
+}
+
+.portal-vue-source-item small {
+  margin-top: 2px !important;
+  font-size: 11.5px !important;
+  color: var(--muted) !important;
+}
+
+.portal-vue-selected-table {
+  margin-top: 12px !important;
+  padding: 14px 16px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #fafafa !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+html[data-theme="dark"] .portal-vue-selected-table {
+  background: var(--surface-secondary) !important;
+}
+
+.portal-vue-selected-head {
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid var(--separator) !important;
+  font-size: 12.5px !important;
+  color: var(--muted) !important;
+}
+
+.portal-vue-selected-head .portal-vue-name {
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-selected-head .portal-vue-muted {
+  margin-top: 2px !important;
+  font-size: 11.5px !important;
+}
+
+.portal-vue-selected-head .el-input-number {
+  width: 96px !important;
+}
+
+.portal-vue-selected-head .el-input-number .el-input__wrapper {
+  min-height: 28px !important;
+  height: 28px !important;
+}
+
+.portal-vue-field-grid {
+  gap: 8px 12px !important;
+  margin-top: 10px !important;
+}
+
+.portal-vue-field-grid .el-checkbox {
+  height: auto !important;
+  min-height: 24px !important;
+  margin-right: 0 !important;
+}
+
+.portal-vue-field-grid .el-checkbox__label {
+  font-size: 12.5px !important;
+  color: var(--foreground-secondary) !important;
+}
+
+/* ---- 25.5 人群包管理 · 编辑 / 新建 / SQL / 校验 / 运行记录 ---- */
+.cp-vue-section {
+  padding: 16px 0 !important;
+  border-bottom: 1px solid var(--separator) !important;
+}
+
+.cp-vue-section:last-of-type {
+  border-bottom: 0 !important;
+}
+
+.cp-vue-section-title {
+  margin-bottom: 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.cp-vue-section .el-form-item {
+  margin-bottom: 12px !important;
+}
+
+.cp-vue-sql-note {
+  margin-bottom: 10px !important;
+  padding: 9px 12px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+.cp-vue-sql-editor {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #fafafa !important;
+  box-shadow: inset 0 0 0 1px var(--border) !important;
+}
+
+html[data-theme="dark"] .cp-vue-sql-editor {
+  background: var(--surface-secondary) !important;
+}
+
+.cp-vue-sql-editor:focus-within {
+  box-shadow: inset 0 0 0 1.5px rgba(0, 102, 255, 0.45), 0 0 0 3px rgba(0, 102, 255, 0.08) !important;
+}
+
+.cp-vue-sql-toolbar {
+  height: 34px !important;
+  border-bottom: 1px solid var(--separator) !important;
+  background: var(--surface) !important;
+}
+
+.cp-vue-sql-toolbar .el-button {
+  min-height: 24px !important;
+  height: 24px !important;
+  font-size: 12px !important;
+}
+
+.cp-vue-sql-highlight,
+.cp-vue-sql-input {
+  padding: 44px 14px 12px !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+
+.cp-vue-schedule-line {
+  font-size: 13px !important;
+  color: var(--foreground-secondary) !important;
+}
+
+.cp-vue-validation-step {
+  min-height: 48px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+.cp-vue-run-summary > div {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #fafafa !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+.cp-vue-run-summary strong {
+  font-size: 16px !important;
+}
+
+.cp-vue-run-top strong {
+  font-size: 13px !important;
+}
+
+.cp-vue-run-meta,
+.cp-vue-run-id {
+  font-size: 12px !important;
+}
+
+/* ---- 25.6 公用整页表单（<portal-form-page>：.pf-dialog / .pf-card / .pf-type） ---- */
+.pf-dialog.el-dialog.is-fullscreen {
+  background: var(--background) !important;
+}
+
+.pf-dialog .el-dialog__header {
+  border-bottom: 1px solid var(--separator) !important;
+  background: var(--surface) !important;
+}
+
+.pf-dialog .el-dialog__body {
+  padding: 20px 24px 44px !important;
+}
+
+.pf-head {
+  height: 52px !important;
+  padding: 0 22px !important;
+}
+
+.pf-title strong {
+  font-size: 15.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.pf-card {
+  margin-bottom: 14px !important;
+  padding: 18px 22px 6px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+.pf-card > h3 {
+  margin: 0 0 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.pf-type {
+  padding: 11px 13px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pf-type:hover {
+  background: var(--surface-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--border-strong) !important;
+}
+
+.pf-type strong {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--foreground) !important;
+}
+
+.pf-type span {
+  font-size: 11.5px !important;
+  color: var(--muted) !important;
+}
+
+.pf-type.active {
+  background: var(--accent-soft) !important;
+  box-shadow: inset 0 0 0 1.5px var(--primary) !important;
+}
+
+.pf-type.active strong {
+  color: var(--accent-soft-foreground) !important;
+}
+
+/* ---- 25.7 数据告警二级页（表单、条件构建器、飞书预览、测试通道） ---- */
+.portal-vue-alert-dialog-title {
+  font-size: 15.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-alert-section {
+  padding: 15px 0 !important;
+  border-bottom: 1px solid var(--separator) !important;
+}
+
+.portal-vue-alert-section-title {
+  margin-bottom: 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-alert-form .el-form-item {
+  margin-bottom: 13px !important;
+}
+
+.portal-vue-alert-preview {
+  padding: 12px 14px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--surface-secondary) !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+.portal-vue-alert-preview-card {
+  border: 0 !important;
+  border-left: 3px solid var(--primary) !important;
+  border-radius: 10px !important;
+  background: var(--surface) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+.portal-vue-alert-preview-title {
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+}
+
+.portal-vue-alert-preview-line {
+  font-size: 12.5px !important;
+}
+
+.portal-vue-alert-test {
+  padding: 12px 14px !important;
+  border: 1px dashed var(--border-strong) !important;
+  border-radius: 12px !important;
+  background: #fafafa !important;
+}
+
+.portal-vue-alert-cat {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+/* ---- 25.8 表详情 / 维表数据 / AI 知识库详情 / Skill 详情 / 工具箱 / 业务线 / 权限详情 ---- */
+.portal-vue-detail-item,
+.portal-vue-dim-meta,
+.portal-vue-lineage-bar,
+.portal-vue-batch-panel,
+.portal-vue-skill-version,
+.portal-vue-compare-ids {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #fafafa !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+html[data-theme="dark"] .portal-vue-detail-item,
+html[data-theme="dark"] .portal-vue-dim-meta,
+html[data-theme="dark"] .portal-vue-lineage-bar,
+html[data-theme="dark"] .portal-vue-batch-panel,
+html[data-theme="dark"] .portal-vue-skill-version,
+html[data-theme="dark"] .portal-vue-compare-ids {
+  background: var(--surface-secondary) !important;
+}
+
+.portal-vue-detail-item strong {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-section-line h3,
+.portal-vue-tool-section-head,
+.portal-vue-compare-title,
+.portal-vue-env-group-head h3 {
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+/* 子切换胶囊（表详情 / 工具页等）：改 HeroUI 胶囊分段器，去刺眼实心蓝 */
+.portal-vue-subtabs {
+  display: inline-flex !important;
+  padding: 3px !important;
+  border-radius: 999px !important;
+  background: var(--fill) !important;
+  gap: 2px !important;
+}
+
+.portal-vue-subtabs button {
+  height: 26px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+
+.portal-vue-subtabs button.active {
+  background: var(--surface) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+/* AI 知识库详情：Markdown 文档与双栏编辑器 */
+.portal-vue-knowledge-doc {
+  padding: 18px 22px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+  font-size: 13.5px !important;
+  line-height: 1.75 !important;
+  color: var(--foreground-secondary) !important;
+}
+
+.portal-vue-knowledge-doc h2 {
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-knowledge-doc h3 {
+  font-size: 14.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+  border-bottom-color: var(--separator) !important;
+}
+
+.portal-vue-knowledge-doc h4 {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-md-toolbar {
+  border: 0 !important;
+  border-radius: 12px 12px 0 0 !important;
+  background: #fafafa !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+.portal-vue-md-split {
+  border: 0 !important;
+  border-radius: 0 0 12px 12px !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+/* 工具箱卡片与返回入口 */
+.portal-vue-tool-card {
+  padding: 15px 17px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+.portal-vue-tool-card:hover,
+.portal-vue-tool-card:focus-visible {
+  box-shadow: 0 0 0 1px var(--accent-soft-border), 0 8px 20px -8px rgba(0, 102, 255, 0.16) !important;
+}
+
+.portal-vue-tool-card-main strong {
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+.portal-vue-tool-card-main p {
+  font-size: 12px !important;
+  color: var(--muted) !important;
+}
+
+.portal-vue-head-back {
+  height: 28px;
+  padding: 0 10px 0 8px !important;
+  border-radius: 999px !important;
+  background: var(--fill);
+  color: var(--foreground-secondary) !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+}
+
+.portal-vue-head-back:hover {
+  background: var(--accent-soft) !important;
+  color: var(--accent-soft-foreground) !important;
+}
+
+/* 业务线视图：纯净雪白副栏 + 纯白微投影选中项（去掉旧左蓝竖线） */
+.portal-vue-bizline-side {
+  border-right: 1px solid var(--separator) !important;
+  background: #fcfcfd !important;
+}
+
+html[data-theme="dark"] .portal-vue-bizline-side {
+  background: #141418 !important;
+}
+
+.portal-vue-bizline-list {
+  padding: 8px !important;
+}
+
+.portal-vue-bizline-item {
+  border-left: 0 !important;
+  border-radius: 9px !important;
+  padding: 8px 10px !important;
+  margin-bottom: 2px;
+  font-size: 13px !important;
+  color: var(--foreground-secondary) !important;
+}
+
+.portal-vue-bizline-item:hover {
+  background: var(--fill) !important;
+}
+
+.portal-vue-bizline-item.active {
+  background: var(--surface) !important;
+  color: var(--accent-soft-foreground) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+.portal-vue-bizline-title {
+  font-size: 15.5px !important;
+  font-weight: 650 !important;
+  color: var(--foreground) !important;
+}
+
+/* 权限配置按 Skill 授予折叠卡 & 访问日志属性表 */
+.pc-skill {
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+.pc-skill.open {
+  box-shadow: inset 0 0 0 1px var(--accent-soft-border) !important;
+}
+
+.pc-skill-head {
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+}
+
+.pc-skill-cell {
+  font-size: 12.5px !important;
+  padding: 8px 11px !important;
+}
+
+.portal-vue-log-attrs {
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 0 1px var(--separator) !important;
+}
+
+.portal-vue-log-attr {
+  font-size: 12.5px !important;
+  border-bottom-color: var(--separator) !important;
+}
