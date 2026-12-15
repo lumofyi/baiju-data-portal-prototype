@@ -6816,3 +6816,22 @@ html[data-theme="dark"] .el-table th.el-table__cell {
   line-height: 1.65 !important;
   color: var(--muted) !important;
 }
+
+
+/* 修复数据看板左侧目录头部「72」与「<」收起按钮重叠：改为标准 Flex 并排 */
+.portal-vue-directory-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 2px 4px 10px !important;
+}
+
+.portal-vue-directory-head strong {
+  margin-right: auto !important;
+}
+
+.portal-vue-directory-collapse {
+  position: static !important;
+  transform: none !important;
+  flex: none !important;
+}
