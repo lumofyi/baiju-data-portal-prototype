@@ -40,10 +40,10 @@
     } catch (error) { return ""; }
   }
 
-  /** 页面与网关同源（网关托管页面时 PORTAL_GATEWAY_BASE 为空串）：用 httpOnly cookie，不在页面里保存令牌 */
+  /** 页面与网关同源（网关托管页面时 PORTAL_GATEWAY_BASE 为空串或子路径前缀）：用 httpOnly cookie，不在页面里保存令牌 */
   function sameOriginGateway() {
     const base = gatewayBase();
-    return base === "" || base === location.origin;
+    return base === "" || base.startsWith("/") || base === location.origin;
   }
 
   function readStorage(key) {

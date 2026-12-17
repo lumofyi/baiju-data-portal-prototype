@@ -53,8 +53,8 @@
       const id = new URLSearchParams(location.search).get("id");
       const card = document.getElementById("card");
       if (!id) { card.innerHTML = '<div class="error">缺少分享 ID</div>'; return; }
-      let gatewayBase = "";
-      // 页面由网关同源托管时已注入 window.PORTAL_GATEWAY_BASE（空串）；否则默认本机 8787（与工作台一致），支持 localStorage.portalGatewayBase 远程覆盖。
+      let gatewayBase = window.PORTAL_GATEWAY_BASE !== undefined ? String(window.PORTAL_GATEWAY_BASE).replace(/\/$/, "") : "";
+      // 页面由网关同源托管时已注入 window.PORTAL_GATEWAY_BASE（空串或子路径）；否则默认本机 8787（与工作台一致），支持 localStorage.portalGatewayBase 远程覆盖。
       if (window.PORTAL_GATEWAY_BASE === undefined) {
         gatewayBase = "http://localhost:8787";
         try {

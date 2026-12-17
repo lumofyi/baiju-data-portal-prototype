@@ -4060,7 +4060,10 @@ async function handleRequest(req, res) {
       try { content = fs.readFileSync(filePath); } catch (error) { /* 不存在则走下方 404 */ }
       if (content) {
         if (filePath.endsWith("index.html") || filePath.endsWith("share.html")) {
-          content = Buffer.from(content.toString("utf8").replace(/<\/head>/i, '<script>window.PORTAL_GATEWAY_BASE="";</script></head>'));
+          const injectedBase = process.env.PORTAL_BASE_PATH
+            ? JSON.stringify(String(process.env.PORTAL_BASE_PATH).replace(/\/+$/, ""))
+            : '(location.pathname||"/").replace(/\\/(?:index|share)\\.html$/i,"").replace(/\\/+$/,"")';
+          content = Buffer.from(content.toString("utf8").replace(/<\/head>/i, `<script>window.PORTAL_GATEWAY_BASE=${injectedBase};</script></head>`));
         }
         const ext = path.extname(filePath).toLowerCase();
         const types = {
