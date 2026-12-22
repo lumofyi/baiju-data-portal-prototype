@@ -78,3 +78,9 @@ test("工作台样式只用 --ai-* 令牌，不写死颜色", () => {
   const hex = css.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
   assert.deepEqual(hex.filter(value => value.toLowerCase() !== "#fff"), []);
 });
+
+test("示例会话以种子为准：服务器里存过的旧副本不能把示例变成普通对话", () => {
+  const src = read("assets/portal/page-analysis-workbench.js");
+  assert.match(src, /const demos=analysisSessionsSeed\s*\.filter\(seed=>demoIds\.includes\(seed\.id\)\)/);
+  assert.match(src, /this\.sessions=\[\.\.\.demos,\.\.\.loaded\.filter\(s=>!demoIds\.includes\(s\.id\)\)\]/);
+});

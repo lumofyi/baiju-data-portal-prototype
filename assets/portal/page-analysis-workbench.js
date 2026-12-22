@@ -1346,12 +1346,12 @@
               messages:(s.messages||[]).map(m=>({...m,lines:Array.isArray(m.lines)?[...m.lines]:[],refs:m.refs?[...m.refs]:undefined,streaming:false}))
             }));
             // 保留两个置顶示例会话（定时任务 & 复杂步骤拆解），避免线上已有历史覆盖后看不到示例样式
+            // 示例会话以代码里的种子为准：服务器里存过的旧副本（缺步骤拆解、定时卡片等）会让示例变成普通对话，所以一律丢掉旧副本、用种子覆盖
             const demoIds=["AN_DEMO_SCHEDULE","AN_DEMO_STEPS"];
-            const existingIds=new Set(loaded.map(s=>s.id));
-            const missingDemos=analysisSessionsSeed
-              .filter(seed=>demoIds.includes(seed.id)&&!existingIds.has(seed.id))
+            const demos=analysisSessionsSeed
+              .filter(seed=>demoIds.includes(seed.id))
               .map(seed=>createAnalysisSession(seed));
-            this.sessions=[...missingDemos,...loaded];
+            this.sessions=[...demos,...loaded.filter(s=>!demoIds.includes(s.id))];
             this.sessions.forEach(s=>{if(s.status==="进行中")s.status="已完成";});
             this.activeId=this.sessions[0]?.id||this.activeId;
             this.restoreSessionLine(); // 刷新页面后业务线也跟着当前会话恢复（可选业务线还没加载时由 lineChoices 的 watch 补上）
