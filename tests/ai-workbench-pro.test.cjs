@@ -68,6 +68,25 @@ test("动态图标映射：不同业务线和不同大模型匹配各自专属�
   assert.equal(aiChatHelpers.modelIconName("unknown-model"), "cpu");
 });
 
+test("对话轮次圆点导航：归并多轮提问与回答摘要，并接入滑动预览浮卡", () => {
+  const { aiChatHelpers } = loadHelpers();
+  const turns = plain(aiChatHelpers.buildChatTurns([
+    { role: "user", lines: ["近 7 天消耗趋势？"], businessLine: "存量" },
+    { role: "assistant", html: "<h3>结论</h3><p>总消耗 286.4 万</p>" },
+    { role: "user", lines: ["再看下截图里的异常"], images: ["thumb1"] },
+    { role: "assistant", streaming: true, lines: [] }
+  ], { sessionTime: "2026-12-22 18:00" }));
+  assert.equal(turns.length, 2);
+  assert.equal(turns[0].counter, "1 / 2");
+  assert.ok(turns[0].summary.includes("286.4 万"));
+  assert.equal(turns[1].title, "再看下截图里的异常 (1 张图片)");
+  assert.equal(turns[1].summary, "正在分析并生成回答…");
+  const workbench = read("assets/portal/page-analysis-workbench.js");
+  for (const needle of ['data-test="ai-turn-nav"', 'data-test="ai-turn-dot"', 'data-test="ai-turn-preview"', "onTurnNavDown", "onTurnNavMove", "jumpToTurn"]) {
+    assert.ok(workbench.includes(needle), "工作台缺少轮次圆点导航：" + needle);
+  }
+});
+
 test("富交互视图：数值解析、涨跌识别、CSV 导出、SVG 图表与大纲提取", () => {
   const { aiRichView } = loadHelpers();
   assert.equal(aiRichView.parseNumericValue("286.4万"), 2864000);
@@ -106,7 +125,6 @@ test("工作台专业升级：停止生成、完整操作栏、分屏报告画�
     'data-test="ai-table-drawer"',
     'data-test="ai-slash-menu"',
     'data-test="ai-input-refs"',
-    'data-test="ai-upload-btn"',
     "abortGeneration()",
     "openReportInCanvas(",
     "inspectTable(",

@@ -215,8 +215,48 @@
     return "cpu";
   }
 
+  /** 将当前会话消息归并为「提问 + 回答摘要」轮次列表，供左侧圆点时间轴导航与滑动预览浮卡使用。 */
+  function buildChatTurns(messages, { reportTitleOf, sessionTime = "" } = {}) {
+    const list = Array.isArray(messages) ? messages : [];
+    const strip = v => String(v || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    const turns = [];
+    let current = null;
+    list.forEach((msg, idx) => {
+      if (!msg) return;
+      if (msg.role === "user") {
+        const raw = (msg.lines || []).join(" ").trim();
+        const imgCount = Array.isArray(msg.images) ? msg.images.length : 0;
+        const baseTitle = raw || (imgCount ? "图片提问" : "新的提问");
+        const title = imgCount ? `${baseTitle} (${imgCount} 张图片)` : baseTitle;
+        current = {
+          index: turns.length,
+          msgIndex: idx,
+          title,
+          summary: "",
+          time: msg.time || sessionTime || "",
+          businessLine: msg.businessLine || "",
+          streaming: false
+        };
+        turns.push(current);
+      } else if (current) {
+        if (msg.streaming) current.streaming = true;
+        const rptTitle = msg.reportId && typeof reportTitleOf === "function" ? reportTitleOf(msg.reportId) : "";
+        const piece = msg.reportId
+          ? [rptTitle ? `《${rptTitle}》` : "", msg.leadMsg || msg.trailMsg || ""].filter(Boolean).join(" ")
+          : (msg.html ? strip(msg.html) : (msg.lines || []).join(" ").trim());
+        if (piece && !current.summary) current.summary = piece.slice(0, 140);
+        if (!current.summary && msg.ask?.title) current.summary = msg.ask.title;
+      }
+    });
+    return turns.map((t, i) => ({
+      ...t,
+      summary: t.summary || (t.streaming ? "正在分析并生成回答…" : "点击定位到本轮对话"),
+      counter: `${i + 1} / ${turns.length}`
+    }));
+  }
+
   window.PortalVue.aiChatHelpers = {
     tableIntro, moveIndex, chipWidth, groupSessions, buildTraceRows, estimateSeconds, pushDuration, formatDuration, formatEta, skillsUsed,
-    filterSessions, groupSessionsWithPin, extractMentionedTables, formatVerification, SLASH_COMMANDS, lineIconName, modelIconName
+    filterSessions, groupSessionsWithPin, extractMentionedTables, formatVerification, SLASH_COMMANDS, lineIconName, modelIconName, buildChatTurns
   };
 })();

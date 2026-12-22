@@ -613,3 +613,25 @@
 .portal-vue-ai-model-pop .mp-item .ai-ico { width: 15px; height: 15px; font-size: 15px; color: var(--ai-ink-2); flex: none; }
 .portal-vue-ai-model-pop .mp-item.active .ai-ico { color: var(--ai-ink); }
 .portal-vue-ai-model-pop .mp-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== 对话区左侧轮次圆点导航条 + 滑动预览浮卡 ===== */
+.ai-workspace-chat-col { position: relative; }
+.ai-turn-nav { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); z-index: 9; display: flex; align-items: center; padding: 10px 6px; user-select: none; touch-action: none; }
+.ai-turn-dots { display: flex; flex-direction: column; align-items: center; gap: 8px; max-height: 54vh; overflow-y: auto; scrollbar-width: none; padding: 4px 2px; }
+.ai-turn-dots::-webkit-scrollbar { display: none; }
+.ai-turn-dot { position: relative; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: var(--ai-line-strong); cursor: pointer; flex: none; transition: transform .16s cubic-bezier(.22, 1, .36, 1), background .16s ease; }
+.ai-turn-dot::after { content: ""; position: absolute; inset: -6px -8px; }
+.ai-turn-dot.is-near { transform: scale(1.18); background: var(--ai-ink-3); }
+.ai-turn-dot.is-hover { transform: scale(1.42); background: var(--ai-ink-2); }
+.ai-turn-dot.is-active { transform: scale(1.42); background: var(--ai-ink); }
+.ai-turn-dot.is-last:not(.is-active):not(.is-hover) { background: var(--ai-ink-2); }
+.ai-turn-nav.is-scrubbing .ai-turn-dot { cursor: ns-resize; }
+.ai-turn-preview { position: absolute; left: 30px; width: 300px; padding: 14px 16px; border: 1px solid var(--ai-line); border-radius: var(--ai-r-lg); background: var(--ai-surface); box-shadow: var(--ai-shadow-2); pointer-events: none; transform: translateY(-50%); transition: top .14s cubic-bezier(.22, 1, .36, 1), opacity .14s ease; animation: ai-turn-pop .16s cubic-bezier(.22, 1, .36, 1); }
+@keyframes ai-turn-pop { from { opacity: 0; transform: translate(-6px, -50%) scale(.97); } to { opacity: 1; transform: translate(0, -50%) scale(1); } }
+.ai-turn-preview-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ai-ink); font-size: 14px; font-weight: 600; line-height: 1.45; word-break: break-word; }
+.ai-turn-preview-sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 6px 0 10px; color: var(--ai-ink-2); font-size: 12.5px; line-height: 1.6; word-break: break-word; }
+.ai-turn-preview-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ai-ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ai-message.is-nav-flash { border-radius: var(--ai-r-md); animation: ai-nav-flash .9s ease; }
+@keyframes ai-nav-flash { 0% { background: var(--ai-sunken); } 100% { background: transparent; } }
+@media (max-width: 1120px) { .ai-turn-nav { display: none; } }
+.portal-vue-ai-main.has-canvas .ai-turn-nav { display: none; }

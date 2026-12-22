@@ -580,13 +580,13 @@
                       <button v-if="latestSessionReport" type="button" class="ai-head-btn" data-test="ai-open-canvas" @click="toggleCanvas(latestSessionReport.id)"><span class="ai-ico" v-html="icon('panel-right')"></span>{{ canvasReportId === latestSessionReport.id ? '收起报告画布' : '报告画布' }}</button>
                     </div>
                   </header>
-                  <div class="portal-vue-ai-chat" ref="chatBox">
+                  <div class="portal-vue-ai-chat" ref="chatBox" @scroll="onChatScroll">
                     <ai-empty v-if="!activeSession.messages.length">
                       <template #media><span class="portal-vue-ai-welcome-logo"><img src="assets/lingxi-mark.svg?v=20261215ah" alt="灵犀智析" /></span></template>
                       <template #title>你好，想分析点什么？</template>
                       <template #description>直接提问或 @ 引用数据表，灵犀智析为你自动查数、归因并沉淀报告</template>
                     </ai-empty>
-                    <template v-for="(msg, index) in activeSession.messages" :key="index"><ai-marker v-if="msg.contextReset" variant="separator" data-test="ai-context-reset">已切换到「{{ msg.contextReset.to.join("、") }}」，之前针对「{{ msg.contextReset.from.join("、") }}」的对话不再作为上下文</ai-marker><ai-message v-show="!isEmptyMsg(msg)" :role="msg.role" :class="{ 'is-ask': !!msg.ask }">
+                    <template v-for="(msg, index) in activeSession.messages" :key="index"><ai-marker v-if="msg.contextReset" variant="separator" data-test="ai-context-reset">已切换到「{{ msg.contextReset.to.join("、") }}」，之前针对「{{ msg.contextReset.from.join("、") }}」的对话不再作为上下文</ai-marker><ai-message v-show="!isEmptyMsg(msg)" :role="msg.role" :data-msg-index="index" :class="{ 'is-ask': !!msg.ask, 'is-nav-flash': navFlashIndex === index }">
                       <ai-questionnaire v-if="msg.ask" :ask="msg.ask" :disabled="thinking" @toggle="(q, opt) => toggleAsk(msg.ask, q, opt)" @custom="q => onAskCustom(msg.ask, q)" @submit="submitAsk(msg)" @skip="submitAsk(msg, true)"></ai-questionnaire>
                       <ai-bubble v-else :role="msg.role" :class="{ 'portal-vue-ai-report': msg.html, 'portal-vue-ai-bubble-streaming': msg.streaming }">
                         <ai-trace v-if="traceRows(msg).length || (msg.liveSteps && msg.liveSteps.length)">
@@ -645,6 +645,19 @@
                     </ai-message></template>
                     <ai-message v-if="thinking && !isStreaming" role="assistant"><ai-trace><ai-trace-line status="running" icon="spark" title="正在基于你有权限的数据表进行分析…" :desc="etaText"></ai-trace-line></ai-trace></ai-message>
                   </div>
+                  <nav v-if="chatTurns.length" ref="turnNav" class="ai-turn-nav" :class="{ 'is-scrubbing': navScrubbing }" aria-label="对话轮次快速定位" data-test="ai-turn-nav" @pointerdown="onTurnNavDown" @pointermove="onTurnNavMove" @pointerup="onTurnNavUp" @pointercancel="onTurnNavUp" @mouseleave="onTurnNavLeave">
+                    <div class="ai-turn-dots">
+                      <button v-for="turn in chatTurns" :key="turn.msgIndex" type="button" class="ai-turn-dot" :class="{ 'is-active': turn.index === activeTurnIndex, 'is-hover': turn.index === hoverTurnIndex, 'is-near': hoverTurnIndex >= 0 && Math.abs(turn.index - hoverTurnIndex) === 1, 'is-last': turn.index === chatTurns.length - 1 }" :aria-label="'定位到第 ' + (turn.index + 1) + ' 轮：' + turn.title" data-test="ai-turn-dot" @mouseenter="onTurnDotHover(turn.index, $event)" @click="jumpToTurn(turn)"></button>
+                    </div>
+                    <div v-if="hoveredTurn" class="ai-turn-preview" :style="{ top: hoverTurnTop + 'px' }" data-test="ai-turn-preview">
+                      <strong class="ai-turn-preview-title">{{ hoveredTurn.title }}</strong>
+                      <p class="ai-turn-preview-sum">{{ hoveredTurn.summary }}</p>
+                      <div class="ai-turn-preview-foot">
+                        <span>{{ hoveredTurn.counter }}</span>
+                        <time>{{ hoveredTurn.businessLine ? hoveredTurn.businessLine + ' · ' : '' }}{{ hoveredTurn.time ? relativeTime(hoveredTurn.time) : '' }}</time>
+                      </div>
+                    </div>
+                  </nav>
                   <div class="portal-vue-ai-input">
                     <div v-if="slashOpen" class="ai-slash-menu" data-test="ai-slash-menu" role="listbox" aria-label="快捷分析指令">
                       <div class="ai-mention-head"><span>快捷分析指令</span><span>回车选中</span></div>
@@ -990,7 +1003,13 @@
       slashIndex: 0,
       slashKeyword: "",
       copiedId: "",
-      abortCtrl: null
+      abortCtrl: null,
+      activeTurnIndex: 0,
+      hoverTurnIndex: -1,
+      hoverTurnTop: 0,
+      navScrubbing: false,
+      navFlashIndex: -1,
+      navFlashTimer: null
     }),
     computed:{
       scenarios(){refreshTick.value;return this.skillScenarios;},
@@ -1148,6 +1167,8 @@
         });
       },
       isStreaming(){return (this.activeSession?.messages||[]).some(msg=>msg.streaming);},
+      chatTurns(){return aiChatHelpers.buildChatTurns(this.activeSession?.messages||[],{reportTitleOf:id=>this.reportTitleOf(id),sessionTime:this.activeSession?.time||""});},
+      hoveredTurn(){return this.hoverTurnIndex>=0&&this.hoverTurnIndex<this.chatTurns.length?this.chatTurns[this.hoverTurnIndex]:null;},
       inputMentionedTables(){return aiChatHelpers.extractMentionedTables(this.input,this.myTables);},
       slashMatches(){
         const kw=String(this.slashKeyword||"").trim().toLowerCase();
@@ -1195,13 +1216,81 @@
       this.$nextTick(()=>this.enhanceRichViews());
     },
     updated(){this.enhanceRichViews();},
-    beforeUnmount(){window.removeEventListener("portal:page-change",this.pageHandler);clearInterval(this.etaTimer);this.abortCtrl?.abort();},
+    beforeUnmount(){window.removeEventListener("portal:page-change",this.pageHandler);clearInterval(this.etaTimer);clearTimeout(this.navFlashTimer);this.abortCtrl?.abort();},
     methods:{
       icon: aiUi.icon,
       lineIconName: aiChatHelpers.lineIconName,
       modelIconName: aiChatHelpers.modelIconName,
       /* 打开 / 切换会话后的滚动位置：有消息停在最新一条，空会话（欢迎页）回到顶部，免得标题被卷到上面 */
-      scrollChatToStart(){const box=this.$refs.chatBox;if(box)box.scrollTo({top:this.activeSession?.messages?.length?box.scrollHeight:0});},
+      scrollChatToStart(){const box=this.$refs.chatBox;if(box)box.scrollTo({top:this.activeSession?.messages?.length?box.scrollHeight:0});this.activeTurnIndex=Math.max(0,this.chatTurns.length-1);this.hoverTurnIndex=-1;},
+      onChatScroll(){
+        const box=this.$refs.chatBox;
+        if(!box||!this.chatTurns.length)return;
+        const topLine=box.scrollTop+80;
+        let current=0;
+        for(const turn of this.chatTurns){
+          const el=box.querySelector(`[data-msg-index="${turn.msgIndex}"]`);
+          if(el&&el.offsetTop<=topLine)current=turn.index;
+        }
+        this.activeTurnIndex=current;
+      },
+      onTurnDotHover(index,event){
+        this.hoverTurnIndex=index;
+        const nav=this.$refs.turnNav;
+        const btn=event?.currentTarget;
+        if(nav&&btn){
+          const nr=nav.getBoundingClientRect();
+          const br=btn.getBoundingClientRect();
+          this.hoverTurnTop=Math.max(0,Math.round(br.top-nr.top+br.height/2));
+        }
+      },
+      resolveTurnFromClientY(clientY){
+        const nav=this.$refs.turnNav;
+        if(!nav||!this.chatTurns.length)return -1;
+        const dots=Array.from(nav.querySelectorAll(".ai-turn-dot"));
+        if(!dots.length)return -1;
+        let best=0,bestDist=Infinity;
+        dots.forEach((dot,idx)=>{
+          const r=dot.getBoundingClientRect();
+          const d=Math.abs(clientY-(r.top+r.height/2));
+          if(d<bestDist){bestDist=d;best=idx;}
+        });
+        const nr=nav.getBoundingClientRect();
+        const br=dots[best].getBoundingClientRect();
+        this.hoverTurnTop=Math.max(0,Math.round(br.top-nr.top+br.height/2));
+        return best;
+      },
+      onTurnNavDown(event){
+        if(event.button!==0)return;
+        this.navScrubbing=true;
+        event.currentTarget?.setPointerCapture?.(event.pointerId);
+        const idx=this.resolveTurnFromClientY(event.clientY);
+        if(idx>=0){this.hoverTurnIndex=idx;this.jumpToTurn(this.chatTurns[idx],true);}
+      },
+      onTurnNavMove(event){
+        const idx=this.resolveTurnFromClientY(event.clientY);
+        if(idx<0)return;
+        if(idx!==this.hoverTurnIndex){
+          this.hoverTurnIndex=idx;
+          if(this.navScrubbing)this.jumpToTurn(this.chatTurns[idx],true);
+        }
+      },
+      onTurnNavUp(){this.navScrubbing=false;},
+      onTurnNavLeave(){if(!this.navScrubbing)this.hoverTurnIndex=-1;},
+      jumpToTurn(turn,instant=false){
+        if(!turn)return;
+        this.activeTurnIndex=turn.index;
+        const box=this.$refs.chatBox;
+        if(!box)return;
+        const target=box.querySelector(`[data-msg-index="${turn.msgIndex}"]`);
+        if(!target)return;
+        box.scrollTo({top:Math.max(0,target.offsetTop-18),behavior:instant?"auto":"smooth"});
+        if(!instant){
+          clearTimeout(this.navFlashTimer);
+          this.navFlashIndex=turn.msgIndex;
+          this.navFlashTimer=setTimeout(()=>{this.navFlashIndex=-1;},900);
+        }
+      },
       openCapabilityDrawer(){this.capDrawer=true;},
       onCapVideoError(){this.capVideoFailed=true;},
       openCapability(item){this.capDetail=item;this.capView="video";this.capVideoFailed=false;},
