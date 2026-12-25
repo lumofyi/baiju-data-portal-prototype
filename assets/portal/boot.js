@@ -12,6 +12,8 @@
     canViewMenu,
     currentPage,
     denyEdit,
+    ensureMounted,
+    ensurePageMounted,
     knowledgeSync,
     orgSync,
     boardSync,
@@ -27,7 +29,14 @@
   document.getElementById("portalApp").dataset.elementMigrated = "true";
   document.querySelector(".page-head")?.classList.toggle("portal-vue-head-hidden", ["新增API","新建人群包","Quick BI 展示","配置权限","无权限","维表数据维护"].includes(currentPage.value));
   window.portalVueModuleApi = {
-    refresh(page = bridge.getPage()) { currentPage.value = page; refreshTick.value += 1; syncPrimaryAction(); },
+    refresh(page = bridge.getPage()) {
+      ensurePageMounted(page);
+      currentPage.value = page;
+      refreshTick.value += 1;
+      syncPrimaryAction();
+    },
+    ensureMounted,
+    ensurePageMounted,
     canEdit: canEditMenu,
     canView: canViewMenu,
     canEditPage,
@@ -38,8 +47,9 @@
     catalogSync
   };
   syncPrimaryAction();
-  window.dispatchEvent(new CustomEvent("portal:page-change", { detail: { page: bridge.getPage() } }));
-  Promise.resolve(knowledgeSync.load());
+  const initialPage = bridge.getPage();
+  ensurePageMounted(initialPage);
+  window.dispatchEvent(new CustomEvent("portal:page-change", { detail: { page: initialPage } }));
   /* 访问记录：每次切页上报一条页面访问；离开数据看板就结束看板访问 */
   window.addEventListener("portal:page-change", event => {
     const page = event.detail?.page;
@@ -47,5 +57,6 @@
     track.pageView(page);
     if (page !== "数据看板" && page !== "工作台") track.stopBoardVisit();
   });
-  Promise.all([orgSync.load(), boardSync.load(), catalogSync.load(), reportBatchSync.load()]).finally(() => bridge.recheckRoute?.());
+  /* 首屏仅拉取鉴权/菜单与工作台卡片所需的轻量接口；catalog / knowledge / report-batches 改为按路由按需拉取 */
+  Promise.all([orgSync.load(), boardSync.load()]).finally(() => bridge.recheckRoute?.());
 })();

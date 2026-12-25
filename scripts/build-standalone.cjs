@@ -78,11 +78,10 @@ const textAssets = [
 ];
 
 let html = fs.readFileSync(sourcePath, "utf8");
+const lazyInlineScripts = [];
 
 for (const { assetPath, kind } of textAssets) {
   const absolutePath = path.join(root, assetPath);
-  // index.html 给静态资源加了 ?v= 版本号（强制刷新缓存），这里必须容忍版本查询串，
-  // 否则单文件版会漏掉页面 JS/CSS，只剩相对路径引用。
   const escaped = assetPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const tagPattern = kind === "style"
     ? new RegExp(`<link rel="stylesheet" href="${escaped}(\\?v=[^"]*)?"\\s*/?>`)
@@ -92,8 +91,21 @@ for (const { assetPath, kind } of textAssets) {
   const inlineTag = kind === "style"
     ? `<style data-inline-source="${assetPath}">${source.replace(/<\/style/gi, "<\\/style")}</style>`
     : `<script data-inline-source="${assetPath}">${source.replace(/<\/script/gi, "<\\/script")}</script>`;
-  if (!tagPattern.test(html)) throw new Error(`Standalone asset tag not found in index.html: ${assetPath}`);
-  html = html.replace(tagPattern, () => inlineTag);
+  if (tagPattern.test(html)) {
+    html = html.replace(tagPattern, () => inlineTag);
+  } else if (kind === "script" && assetPath.startsWith("assets/portal/")) {
+    // 路径 1：多文件 Web 版已将非首屏页面改为动态按路由加载；单文件版自动收集并在 boot.js 前内联，保持离线可双击打开
+    lazyInlineScripts.push(inlineTag);
+  } else {
+    throw new Error(`Standalone asset tag not found in index.html: ${assetPath}`);
+  }
+}
+
+if (lazyInlineScripts.length) {
+  const bootMarker = `<script data-inline-source="assets/portal/boot.js">`;
+  const flagScript = `<script>window.__PORTAL_STANDALONE__ = true;</script>\n  `;
+  if (!html.includes(bootMarker)) throw new Error("Standalone boot.js marker not found");
+  html = html.replace(bootMarker, () => `${flagScript}${lazyInlineScripts.join("\n  ")}\n  ${bootMarker}`);
 }
 
 for (const imagePath of imagePaths) {

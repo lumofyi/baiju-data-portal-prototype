@@ -68,7 +68,185 @@
       </el-dialog>`
   };
 
-  function mount(selector, component, name) {
+  /* ===== 按需延迟挂载（Lazy Mount）：首屏只挂载外壳与当前页面，其余页面切到时再挂载 ===== */
+  const ALWAYS_EAGER_MOUNTS = new Set(["sidebar", "topbar", "page-head"]);
+  const PAGE_TO_MOUNT_NAME = {
+    "工作台": "home",
+    "灵犀智析": "analysis-workbench",
+    "数据看板": "data-board",
+    "Quick BI 展示": "quick-bi",
+    "人群包管理": "audience-package",
+    "新建人群包": "audience-package",
+    "生成人群包": "audience-package",
+    "数据开放平台": "api-management",
+    "新增API": "api-create",
+    "数据告警": "alert-management",
+    "看板管理": "board-management",
+    "表管理": "asset-management",
+    "星图集市": "tableMap",
+    "表详情": "table-detail",
+    "标签管理": "tag-management",
+    "维表管理": "dimension-management",
+    "维表数据维护": "dimension-data",
+    "字典管理": "dictionary-management",
+    "人群包推送渠道": "target-management",
+    "大数据工具箱": "toolbox-overview",
+    "业务工具箱": "toolbox-overview",
+    "补数据": "tool-backfill",
+    "消耗对比": "tool-compare",
+    "环境域名": "ops-env",
+    "短剧投放账户上报": "drama-report",
+    "用户管理": "user-management",
+    "配置权限": "permission-config",
+    "查看权限": "permission-read",
+    "权限组": "permission-groups",
+    "Skill 配置": "skill-management",
+    "Skill 详情": "skill-detail",
+    "AI 知识库": "ai-knowledge",
+    "知识库详情": "ai-knowledge-detail",
+    "模型配置": "model-config",
+    "AI 反馈": "ai-feedback",
+    "访问记录": "operation-log",
+    "业务线": "business-lines",
+    "菜单管理": "menu-management",
+    "无权限": "no-permission"
+  };
+  const GLOBAL_API_MAP = {
+    "alert-management": "alertVueApi",
+    "analysis-workbench": "analysisWorkbenchVueApi",
+    "operation-log": "operationLogVueApi",
+    "permission-read": "permissionReadVueApi",
+    "user-management": "userManagementVueApi"
+  };
+  const lazyRegistry = new Map();
+  const mountedVms = new Map();
+  const scriptLoadCache = new Map();
+  const pageDataLoaded = new Set();
+  const ASSET_VER = "20261225c";
+
+  /* 路由 → 非首屏 JS 依赖清单（按顺序加载；仅在多文件 Web 模式下动态拉取） */
+  const PAGE_SCRIPTS = {
+    "灵犀智析": [
+      "assets/portal/ai-capabilities.js",
+      "assets/portal/ai-chat-helpers.js",
+      "assets/portal/ai-rich-view.js",
+      "assets/portal/ai-attachments.js",
+      "assets/portal/page-analysis-workbench.js"
+    ],
+    "数据看板": ["assets/portal/page-data-board.js"],
+    "Quick BI 展示": ["assets/portal/page-quick-bi.js"],
+    "人群包管理": ["assets/portal/page-audience-package.js"],
+    "新建人群包": ["assets/portal/page-audience-package.js"],
+    "生成人群包": ["assets/portal/page-audience-package.js"],
+    "数据开放平台": ["assets/portal/page-api-management.js"],
+    "新增API": ["assets/portal/page-api-create.js"],
+    "数据告警": ["assets/portal/page-alert-management.js"],
+    "看板管理": ["assets/portal/page-board-management.js"],
+    "表管理": ["assets/portal/page-asset-management.js"],
+    "星图集市": ["assets/portal/page-table-map.js"],
+    "表详情": ["assets/portal/page-table-detail.js"],
+    "标签管理": ["assets/portal/page-tag-management.js"],
+    "维表管理": ["assets/portal/page-dimension-management.js"],
+    "维表数据维护": ["assets/portal/page-dimension-data.js"],
+    "字典管理": ["assets/portal/page-dictionary-management.js"],
+    "人群包推送渠道": ["assets/portal/page-target-management.js"],
+    "大数据工具箱": ["assets/portal/page-toolbox-overview.js"],
+    "业务工具箱": ["assets/portal/page-toolbox-overview.js"],
+    "补数据": ["assets/portal/page-tool-backfill.js"],
+    "消耗对比": ["assets/portal/page-tool-compare.js"],
+    "环境域名": ["assets/portal/page-ops-env.js"],
+    "短剧投放账户上报": ["assets/portal/page-drama-report.js"],
+    "用户管理": ["assets/portal/page-user-management.js"],
+    "配置权限": ["assets/portal/page-permission-config.js"],
+    "查看权限": ["assets/portal/page-permission-read.js"],
+    "权限组": ["assets/portal/page-permission-groups.js"],
+    "Skill 配置": ["assets/portal/page-skill-management.js"],
+    "Skill 详情": ["assets/portal/page-skill-detail.js"],
+    "AI 知识库": ["assets/portal/knowledge-md.js", "assets/portal/page-ai-knowledge.js"],
+    "知识库详情": ["assets/portal/knowledge-md.js", "assets/portal/page-ai-knowledge-detail.js"],
+    "模型配置": ["assets/portal/page-model-config.js"],
+    "AI 反馈": ["assets/portal/page-ai-feedback.js"],
+    "访问记录": ["assets/portal/page-operation-log.js", "assets/portal/page-ai-chat-log.js"],
+    "业务线": ["assets/portal/page-business-lines.js"],
+    "菜单管理": ["assets/portal/page-menu-management.js"],
+    "无权限": ["assets/portal/page-no-permission.js"]
+  };
+
+  /* 路由 → 按需拉取的后端接口（不再在首屏一次性全拉） */
+  const CATALOG_PAGES = new Set([
+    "表管理", "星图集市", "表详情", "字典管理", "标签管理",
+    "维表管理", "维表数据维护", "人群包推送渠道", "人群包管理",
+    "新建人群包", "生成人群包", "数据开放平台", "新增API", "菜单管理"
+  ]);
+  const KNOWLEDGE_PAGES = new Set([
+    "灵犀智析", "AI 知识库", "知识库详情", "业务线", "表管理", "星图集市", "表详情"
+  ]);
+  const REPORT_BATCH_PAGES = new Set(["短剧投放账户上报"]);
+
+  function ensurePageData(page) {
+    if (!page || pageDataLoaded.has(page)) return;
+    pageDataLoaded.add(page);
+    if (CATALOG_PAGES.has(page) && !catalogSync.ready && !catalogSync._loading) {
+      catalogSync._loading = true;
+      Promise.resolve(catalogSync.load()).finally(() => { catalogSync._loading = false; });
+    }
+    if (KNOWLEDGE_PAGES.has(page) && !knowledgeData.ready && !knowledgeSync._loading) {
+      knowledgeSync._loading = true;
+      Promise.resolve(knowledgeSync.load()).finally(() => { knowledgeSync._loading = false; });
+    }
+    if (REPORT_BATCH_PAGES.has(page) && !reportBatchSync._loaded && !reportBatchSync._loading) {
+      reportBatchSync._loading = true;
+      Promise.resolve(reportBatchSync.load()).finally(() => {
+        reportBatchSync._loading = false;
+        reportBatchSync._loaded = true;
+      });
+    }
+  }
+
+  function isStandaloneMode() {
+    return Boolean(window.__PORTAL_STANDALONE__);
+  }
+
+  function loadScriptOnce(src) {
+    if (scriptLoadCache.has(src)) return scriptLoadCache.get(src);
+    const existing = document.querySelector(`script[src^="${src}"]`);
+    if (existing) {
+      const done = Promise.resolve();
+      scriptLoadCache.set(src, done);
+      return done;
+    }
+    const promise = new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = `${src}?v=${ASSET_VER}`;
+      el.async = false;
+      el.onload = () => resolve();
+      el.onerror = () => {
+        scriptLoadCache.delete(src);
+        reject(new Error(`加载页面脚本失败: ${src}`));
+      };
+      document.body.appendChild(el);
+    });
+    scriptLoadCache.set(src, promise);
+    return promise;
+  }
+
+  function loadPageScripts(page) {
+    if (isStandaloneMode()) return Promise.resolve();
+    const list = PAGE_SCRIPTS[page] || [];
+    if (!list.length) return Promise.resolve();
+    return list.reduce((chain, src) => chain.then(() => loadScriptOnce(src)), Promise.resolve());
+  }
+
+  function initialMountName() {
+    try {
+      const active = bridge.getPage?.();
+      if (active && PAGE_TO_MOUNT_NAME[active]) return PAGE_TO_MOUNT_NAME[active];
+    } catch (error) { /* 忽略 */ }
+    return "home";
+  }
+
+  function runMountNow(selector, component, name) {
+    if (mountedVms.has(name)) return mountedVms.get(name);
     const root = document.querySelector(selector);
     if (!root) return null;
     const app = createApp(component);
@@ -78,8 +256,48 @@
     const vm = app.mount(root);
     root.dataset.elementComponent = name;
     mountedApps.push(app);
+    mountedVms.set(name, vm);
+    lazyRegistry.delete(name);
+    if (GLOBAL_API_MAP[name]) window[GLOBAL_API_MAP[name]] = vm;
     return vm;
   }
+
+  function ensureMounted(name) {
+    if (!name) return null;
+    if (mountedVms.has(name)) return mountedVms.get(name);
+    const runner = lazyRegistry.get(name);
+    return runner ? runner() : null;
+  }
+
+  function ensurePageMounted(page) {
+    const mountName = PAGE_TO_MOUNT_NAME[page];
+    if (!mountName) return null;
+    ensurePageData(page);
+    if (mountedVms.has(mountName)) return mountedVms.get(mountName);
+    if (lazyRegistry.has(mountName)) return ensureMounted(mountName);
+    if (!isStandaloneMode() && PAGE_SCRIPTS[page]) {
+      return loadPageScripts(page).then(() => ensureMounted(mountName));
+    }
+    return null;
+  }
+
+  function mount(selector, component, name) {
+    const root = document.querySelector(selector);
+    if (!root) return null;
+    const shouldMountNow = ALWAYS_EAGER_MOUNTS.has(name) || name === initialMountName();
+    if (shouldMountNow) {
+      return runMountNow(selector, component, name);
+    }
+    root.dataset.lazyComponent = name;
+    lazyRegistry.set(name, () => runMountNow(selector, component, name));
+    return null;
+  }
+
+  /* 监听切页事件：目标页面未加载/未挂载时自动按需拉取 JS 与后端数据并完成挂载 */
+  window.addEventListener("portal:page-change", event => {
+    const page = event.detail?.page;
+    if (page) ensurePageMounted(page);
+  });
 
   function notify(message) {
     refreshTick.value += 1;
@@ -864,6 +1082,10 @@
     enabledDictItems,
     ep,
     expandMenuNames,
+    ensureMounted,
+    ensurePageData,
+    ensurePageMounted,
+    loadPageScripts,
     fetchGateway,
     boardSync,
     catalogSync,
@@ -886,6 +1108,9 @@
     manageScopeSummary,
     menuGrantItems,
     mount,
+    mountedApps,
+    mountedVms,
+    lazyRegistry,
     notify,
     orgSync,
     paginate,

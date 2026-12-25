@@ -885,6 +885,7 @@
           const saved = this.alerts.filter(item => !alertSeeds.some(seed => seed.id === item.id));
           localStorage.setItem("portal-alert-rules", JSON.stringify(saved));
         } catch (error) { /* 隐私模式下仅本次会话生效 */ }
+        window.dispatchEvent(new CustomEvent("portal:alerts-updated"));
       },
       fieldLabel(fieldName) {
         const field = this.currentFields.find(item => item.name === fieldName);
@@ -1126,7 +1127,10 @@
         this.dialogVisible = false;
         notify("告警「" + payload.name + "」已保存" + (this.editingId ? "并更新" : "，飞书机器人将按配置推送"));
       },
-      toggleEnabled(row) { notify("告警「" + row.name + "」已" + (row.enabled ? "启用，触发时将推送飞书" : "停用，不再推送")); },
+      toggleEnabled(row) {
+        window.dispatchEvent(new CustomEvent("portal:alerts-updated"));
+        notify("告警「" + row.name + "」已" + (row.enabled ? "启用，触发时将推送飞书" : "停用，不再推送"));
+      },
       async removeAlert(row) {
         try {
           await ep.ElMessageBox.confirm("删除后该告警将停止推送，确认删除「" + row.name + "」？", "删除告警", { type: "warning", confirmButtonText: "删除", cancelButtonText: "取消" });
@@ -1140,4 +1144,21 @@
     mounted() { this.loadAlerts(); }
   };
   window.alertVueApi = mount("#alertManagementView", AlertManagementApp, "alert-management");
+  window.PortalVue.alertHelpers = {
+    getAlerts() {
+      if (window.alertVueApi && Array.isArray(window.alertVueApi.alerts)) {
+        return window.alertVueApi.alerts.map(item => ({
+          ...item,
+          history: Array.isArray(item.history) ? item.history : []
+        }));
+      }
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem("portal-alert-rules") || "[]"); } catch (error) { saved = []; }
+      return [...saved, ...alertSeeds.map(seed => JSON.parse(JSON.stringify(seed)))];
+    },
+    getCategories() {
+      return [...alertCategoryDefaults];
+    }
+  };
+  window.dispatchEvent(new CustomEvent("portal:alerts-updated"));
 })();

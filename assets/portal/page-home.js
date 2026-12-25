@@ -53,6 +53,23 @@
     return [`「${board.name}」昨天表现怎么样？`, "近 7 天哪个渠道 ROI 最低？", "最近消耗为什么有波动？"];
   }
 
+  /** 按告警分类映射语义色调，仅用于克制的小圆点与淡底徽标 */
+  function alertTone(category) {
+    if (category === "账号安全") return "danger";
+    if (category === "数据外发") return "warn";
+    if (category === "数据质量") return "info";
+    if (category === "业务波动") return "purple";
+    return "neutral";
+  }
+
+  /** 简化时间戳，让列表更易扫读 */
+  function formatAlertTime(time) {
+    const raw = String(time || "").trim();
+    if (!raw || raw === "—") return "—";
+    const match = raw.match(/(\d{2}-\d{2})\s+(\d{2}:\d{2})/);
+    return match ? `${match[1]} ${match[2]}` : raw;
+  }
+
   const HomeApp = {
     components: { BoardView: window.PortalVue.BoardView },
     template: `
@@ -72,6 +89,38 @@
               <button v-for="item in suggestions" :key="item" type="button" class="pv-home-chip" data-test="home-suggest" @click="ask(item)">{{ item }}</button>
             </div>
           </header>
+
+          <section
+            v-if="alertBannerVisible"
+            class="pv-home-alert-bar"
+            :class="latestAlertEvent ? 'is-active' : 'is-calm'"
+            data-test="home-alert-bar"
+          >
+            <div class="pv-hab-main" @click="scrollToAlerts">
+              <span class="pv-hab-dot" :class="latestAlertEvent ? ('is-' + latestAlertEvent.tone) : 'is-ok'"></span>
+              <strong class="pv-hab-title">{{ latestAlertEvent ? '告警动态' : '运行平稳' }}</strong>
+              <template v-if="latestAlertEvent">
+                <span class="pv-hab-summary">
+                  近 7 天共触发 <b>{{ alertStats.total7d }}</b> 次 · 最新：{{ latestAlertEvent.ruleName }}（{{ formatAlertTime(latestAlertEvent.time) }}）
+                </span>
+                <div class="pv-hab-tags">
+                  <span
+                    v-for="cat in alertStats.categories.slice(0, 3)"
+                    :key="cat.name"
+                    class="pv-hab-tag"
+                    :class="'is-' + cat.tone"
+                  >{{ cat.name }} {{ cat.count }}</span>
+                </div>
+              </template>
+              <span v-else class="pv-hab-summary">
+                {{ canManageAlerts ? ('已启用 ' + alertStats.enabledRules + ' 条监控规则，近 7 天暂无异常触发') : '当前暂无与你相关的异常告警' }}
+              </span>
+            </div>
+            <div class="pv-hab-actions">
+              <button v-if="latestAlertEvent" type="button" class="pv-hab-btn" @click="scrollToAlerts">查看明细</button>
+              <button v-if="canManageAlerts" type="button" class="pv-hab-link" @click="goAlertCenter">管理告警 →</button>
+            </div>
+          </section>
 
           <section class="pv-home-hub" data-test="home-hub">
             <div class="pv-home-hub-head">
@@ -143,6 +192,100 @@
                   </div>
                 </div>
               </article>
+            </div>
+          </section>
+
+          <section class="pv-home-alerts" id="homeAlertsSection" data-test="home-alerts">
+            <div class="pv-ha-head">
+              <div class="pv-ha-title">
+                <h2>最近告警动态</h2>
+                <span>{{ canManageAlerts ? '同步自「数据告警」规则，点击右侧可一键交由灵犀智析归因' : '仅展示与你本人相关的登录安全与业务提醒' }}</span>
+              </div>
+              <div class="pv-ha-tools">
+                <div class="pv-ha-tabs" role="tablist" aria-label="按告警分类筛选">
+                  <button
+                    v-for="tab in alertFilterTabs"
+                    :key="tab"
+                    type="button"
+                    class="pv-ha-tab"
+                    :class="{ active: alertCategory === tab }"
+                    @click="alertCategory = tab"
+                  >{{ tab }}</button>
+                </div>
+                <button v-if="canManageAlerts" type="button" class="pv-ha-manage" @click="goAlertCenter">进入告警管理 →</button>
+              </div>
+            </div>
+
+            <div class="pv-ha-grid">
+              <div class="pv-ha-list-card">
+                <template v-if="filteredAlertEvents.length">
+                  <article
+                    v-for="item in filteredAlertEvents"
+                    :key="item.id"
+                    class="pv-ha-row"
+                    data-test="home-alert-row"
+                  >
+                    <span class="pv-ha-dot" :class="'is-' + item.tone"></span>
+                    <div class="pv-ha-row-time">{{ formatAlertTime(item.time) }}</div>
+                    <div class="pv-ha-row-body">
+                      <div class="pv-ha-row-top">
+                        <strong>{{ item.ruleName }}</strong>
+                        <span class="pv-ha-cat" :class="'is-' + item.tone">{{ item.category }}</span>
+                        <span class="pv-ha-status">{{ item.status }}</span>
+                      </div>
+                      <p class="pv-ha-row-desc">{{ item.summary }}</p>
+                    </div>
+                    <div class="pv-ha-row-actions">
+                      <button type="button" class="pv-ha-ai-btn" @click="askAlert(item)">
+                        <span class="pv-ha-ai-ico" v-html="iconSpark"></span>
+                        <span>问 AI 归因</span>
+                      </button>
+                    </div>
+                  </article>
+                </template>
+                <div v-else class="pv-ha-empty">
+                  <span class="pv-ha-empty-dot"></span>
+                  <div>
+                    <strong>{{ alertCategory === '全部' ? '暂无告警触发记录' : ('「' + alertCategory + '」暂无最近触发记录') }}</strong>
+                    <p>{{ canManageAlerts ? '规则触发后将自动同步到这里，也可前往「数据告警」配置新的监控规则。' : '当前运行正常，如收到飞书告警卡片也可直接在这里回顾。' }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="pv-ha-side-card">
+                <div class="pv-ha-side-title">告警概览</div>
+                <div class="pv-ha-kpis">
+                  <div class="pv-ha-kpi">
+                    <strong>{{ alertStats.enabledRules }}</strong>
+                    <span>启用规则</span>
+                  </div>
+                  <div class="pv-ha-kpi">
+                    <strong class="is-accent">{{ alertStats.total7d }}</strong>
+                    <span>近 7 天触发</span>
+                  </div>
+                </div>
+                <div class="pv-ha-dist">
+                  <div class="pv-ha-dist-title">规则分类分布</div>
+                  <template v-if="alertStats.categories.length">
+                    <div v-for="cat in alertStats.categories" :key="cat.name" class="pv-ha-dist-row">
+                      <div class="pv-ha-dist-meta">
+                        <span><i class="pv-ha-mini-dot" :class="'is-' + cat.tone"></i>{{ cat.name }}</span>
+                        <strong>{{ cat.count }} 条</strong>
+                      </div>
+                      <div class="pv-ha-dist-bar">
+                        <span :class="'is-' + cat.tone" :style="{ width: cat.percent + '%' }"></span>
+                      </div>
+                    </div>
+                  </template>
+                  <p v-else class="pv-ha-dist-empty">暂无已启用的监控规则</p>
+                </div>
+                <div v-if="canManageAlerts" class="pv-ha-side-foot">
+                  <button type="button" class="pv-hub-cta is-primary" @click="goAlertCenter">
+                    <span>管理告警规则</span>
+                    <span class="pv-hub-cta-arrow">→</span>
+                  </button>
+                </div>
+              </aside>
             </div>
           </section>
 
@@ -250,7 +393,9 @@
       approvalDialog: false,
       approvalTarget: null,
       approvalSubmitting: false,
-      approvalForm: { scopes: [], reason: "" }
+      approvalForm: { scopes: [], reason: "" },
+      alertTick: 0,
+      alertCategory: "全部"
     }),
     computed: {
       userName() { refreshTick.value; return loginUser()?.name || ""; },
@@ -381,7 +526,95 @@
         list.forEach(board => { if (!groups.has(board.category)) groups.set(board.category, []); groups.get(board.category).push(board); });
         return [...groups].map(([category, items]) => ({ category, items }));
       },
-      suggestions() { return suggestionsFor(this.current); }
+      suggestions() { return suggestionsFor(this.current); },
+      canManageAlerts() {
+        refreshTick.value;
+        return typeof canViewMenu === "function" ? canViewMenu("数据告警") : true;
+      },
+      rawAlerts() {
+        this.alertTick;
+        refreshTick.value;
+        const list = window.PortalVue?.alertHelpers?.getAlerts?.();
+        if (Array.isArray(list)) return list;
+        /* 多文件按需加载模式下，page-alert-management.js 未下载前先用轻量本地摘要 + 持久化规则兜底 */
+        let saved = [];
+        try { saved = JSON.parse(localStorage.getItem("portal-alert-rules") || "[]"); } catch (error) { saved = []; }
+        const fallback = [
+          { id: "AL20260901001", name: "用户工作时间非公司环境登陆", category: "账号安全", owner: "曾祥竞", requester: "曾祥竞", channel: { users: ["曾祥竞"] }, enabled: true, lastTriggered: "2026-09-15 10:24", recent7dCount: 12, history: [{ time: "2026-09-15 10:24", summary: "曾祥竞 工作时间从非公司环境登陆（广东省深圳市），已推送「数据安全告警群」", status: "已推送" }] },
+          { id: "AL20260901002", name: "用户工作时间异地登陆", category: "账号安全", owner: "曾祥竞", requester: "黄佩贤", channel: { users: ["曾祥竞"] }, enabled: true, lastTriggered: "2026-09-15 09:12", recent7dCount: 7, history: [{ time: "2026-09-15 09:12", summary: "黄佩贤 工作时间异地登陆（广东省深圳市），已推送「数据安全告警群」", status: "已推送" }] },
+          { id: "AL20260901003", name: "用户新设备登陆", category: "账号安全", owner: "黄佩贤", requester: "李雨航", channel: { users: ["黄佩贤"] }, enabled: true, lastTriggered: "2026-09-14 20:31", recent7dCount: 4, history: [{ time: "2026-09-14 20:31", summary: "林金维 在新设备 DEV-8f3c21a9 登陆（广东省广州市），已推送「数据安全告警群」", status: "已推送" }] },
+          { id: "AL20260901004", name: "用户微信环境登陆", category: "账号安全", owner: "李雨航", requester: "谭嘉颖", channel: { users: ["李雨航"] }, enabled: true, lastTriggered: "2026-09-13 18:55", recent7dCount: 3, history: [{ time: "2026-09-13 18:55", summary: "王鑫宇 从微信内置浏览器登陆（广东省广州市），已推送「数据安全告警群」", status: "已推送" }] },
+          { id: "AL20260901005", name: "用户今日多设备登陆", category: "账号安全", owner: "曾祥竞", requester: "曾祥竞", channel: { users: ["曾祥竞"] }, enabled: true, lastTriggered: "2026-09-15 11:40", recent7dCount: 2, history: [{ time: "2026-09-15 11:40", summary: "谭嘉颖 今日已在 2 台设备登陆（最近登陆 11:40），已推送「数据安全告警群」", status: "已推送" }] }
+        ];
+        return [...saved, ...fallback];
+      },
+      scopedAlerts() {
+        const user = this.userName;
+        const enabled = this.rawAlerts.filter(item => item && item.enabled);
+        if (this.canManageAlerts) return enabled;
+        return enabled.filter(item => {
+          const users = item.channel?.users || [];
+          const hitHistory = (item.history || []).some(h => user && String(h.summary || "").includes(user));
+          return item.owner === user || item.requester === user || users.includes(user) || hitHistory;
+        });
+      },
+      alertEvents() {
+        const user = this.userName;
+        const events = [];
+        this.scopedAlerts.forEach(rule => {
+          const history = Array.isArray(rule.history) ? rule.history : [];
+          history.forEach((entry, index) => {
+            if (!this.canManageAlerts && user && rule.owner !== user && rule.requester !== user && !(rule.channel?.users || []).includes(user)) {
+              if (!String(entry.summary || "").includes(user)) return;
+            }
+            events.push({
+              id: `${rule.id}-${index}`,
+              ruleId: rule.id,
+              ruleName: rule.name,
+              category: rule.category || "其他",
+              tone: alertTone(rule.category),
+              time: entry.time || rule.lastTriggered || "—",
+              summary: entry.summary || rule.desc || "规则已触发",
+              status: entry.status || "已推送"
+            });
+          });
+        });
+        return events.sort((a, b) => String(b.time).localeCompare(String(a.time)));
+      },
+      latestAlertEvent() {
+        return this.alertEvents[0] || null;
+      },
+      alertBannerVisible() {
+        return this.canManageAlerts || this.alertEvents.length > 0;
+      },
+      alertFilterTabs() {
+        const cats = new Set(this.alertEvents.map(item => item.category));
+        return ["全部", ...cats];
+      },
+      filteredAlertEvents() {
+        const list = this.alertCategory === "全部"
+          ? this.alertEvents
+          : this.alertEvents.filter(item => item.category === this.alertCategory);
+        return list.slice(0, 5);
+      },
+      alertStats() {
+        const total7d = this.scopedAlerts.reduce((sum, item) => sum + (Number(item.recent7dCount) || 0), 0);
+        const byCat = new Map();
+        this.scopedAlerts.forEach(item => {
+          const name = item.category || "其他";
+          byCat.set(name, (byCat.get(name) || 0) + 1);
+        });
+        const totalRules = this.scopedAlerts.length || 1;
+        const categories = [...byCat.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([name, count]) => ({
+            name,
+            count,
+            tone: alertTone(name),
+            percent: Math.max(8, Math.round((count / totalRules) * 100))
+          }));
+        return { enabledRules: this.scopedAlerts.length, total7d, categories };
+      }
     },
     watch: {
       current(board) { if (board) this.trackVisit(); }
@@ -389,11 +622,35 @@
     mounted() {
       /* 上次在工作台看的看板，下次进来还是它（排序不变时不会跳） */
       try { this.currentId = localStorage.getItem(storeKey("board")) || ""; } catch (error) { /* 忽略 */ }
-      this.pageHandler = event => { if (event.detail?.page === "工作台") { this.hour = new Date().getHours(); this.trackVisit(); } };
+      this.pageHandler = event => {
+        if (event.detail?.page === "工作台") {
+          this.hour = new Date().getHours();
+          this.alertTick += 1;
+          this.trackVisit();
+        }
+      };
+      this.alertsUpdatedHandler = () => { this.alertTick += 1; };
       window.addEventListener("portal:page-change", this.pageHandler);
+      window.addEventListener("portal:alerts-updated", this.alertsUpdatedHandler);
+      this.alertTick += 1;
     },
-    beforeUnmount() { window.removeEventListener("portal:page-change", this.pageHandler); },
+    beforeUnmount() {
+      window.removeEventListener("portal:page-change", this.pageHandler);
+      window.removeEventListener("portal:alerts-updated", this.alertsUpdatedHandler);
+    },
     methods: {
+      formatAlertTime,
+      scrollToAlerts() {
+        const el = document.getElementById("homeAlertsSection");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+      goAlertCenter() {
+        bridge.setPage("数据告警");
+      },
+      askAlert(item) {
+        if (!item) return;
+        this.ask(`帮我分析一下告警「${item.ruleName}」（${item.time}：${item.summary}）的可能原因与排查建议`);
+      },
       trackVisit() { if (bridge.getPage() === "工作台" && this.current) track.startBoardVisit(this.current); },
       onCardClick(card) {
         if (card.unlocked || card.alwaysBrowse) this.enterCard(card);
@@ -471,17 +728,22 @@
         refreshTick.value += 1;
         boardSync.pushFavorites();
       },
-      /** 问一句：跳到灵犀智析，开一个新会话直接发送 */
+      /** 问一句：跳到灵犀智析，按需加载并开一个新会话直接发送 */
       ask(text) {
         const question = String(text ?? this.question).trim();
         if (!question) return;
         this.question = "";
         bridge.setPage("灵犀智析");
-        const chat = window.analysisWorkbenchVueApi;
-        if (!chat) return;
-        if (chat.thinking) { chat.input = question; return; }
-        chat.newSession?.();
-        this.$nextTick(() => chat.sendMessage({ question }));
+        const runSend = () => {
+          const chat = window.analysisWorkbenchVueApi;
+          if (!chat) return;
+          if (chat.thinking) { chat.input = question; return; }
+          chat.newSession?.();
+          this.$nextTick(() => chat.sendMessage({ question }));
+        };
+        const maybePromise = window.PortalVue?.ensurePageMounted?.("灵犀智析");
+        if (maybePromise && typeof maybePromise.then === "function") maybePromise.then(() => this.$nextTick(runSend));
+        else runSend();
       }
     }
   };

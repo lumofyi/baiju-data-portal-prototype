@@ -821,13 +821,18 @@
       askAiWithTable(item) {
         this.detailOpen = false;
         bridge.setPage("灵犀智析");
-        const chat = window.analysisWorkbenchVueApi;
-        if (!chat) return;
-        chat.newSession?.();
-        this.$nextTick(() => {
-          chat.input = `@${item.cnName} ${item.sampleQuestion}`;
-          chat.$refs?.inputBox?.focus?.();
-        });
+        const runFill = () => {
+          const chat = window.analysisWorkbenchVueApi;
+          if (!chat) return;
+          chat.newSession?.();
+          this.$nextTick(() => {
+            chat.input = `@${item.cnName} ${item.sampleQuestion}`;
+            chat.$refs?.inputBox?.focus?.();
+          });
+        };
+        const maybePromise = window.PortalVue?.ensurePageMounted?.("灵犀智析");
+        if (maybePromise && typeof maybePromise.then === "function") maybePromise.then(() => this.$nextTick(runFill));
+        else runFill();
       },
       openBoard(board) {
         this.detailOpen = false;
