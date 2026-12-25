@@ -664,6 +664,12 @@ html[data-theme="dark"] .portal-vue-tab img {
   background: var(--overlay) !important;
 }
 
+.el-dialog.is-fullscreen,
+.el-dialog.portal-vue-fullscreen-dialog {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
 .el-overlay {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -7541,6 +7547,8 @@ html[data-theme="dark"] .cp-vue-sql-editor {
 /* ---- 25.6 公用整页表单（<portal-form-page>：.pf-dialog / .pf-card / .pf-type） ---- */
 .pf-dialog.el-dialog.is-fullscreen {
   background: var(--background) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 .pf-dialog .el-dialog__header {
