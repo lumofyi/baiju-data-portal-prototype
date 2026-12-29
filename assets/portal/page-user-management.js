@@ -55,14 +55,14 @@
               <button v-for="item in groupOptions" :key="item.name" class="lanhu-filter-chip" :class="{active:item.name===group}" type="button" @click="selectGroup(item.name)">{{ item.name }}({{ item.count }})</button>
             </div>
             <el-table :data="pagedRows" class="portal-vue-table" border empty-text="暂无用户">
-              <el-table-column label="序号" width="64"><template #default="scope">{{ rowNo(scope.$index) }}</template></el-table-column>
-              <el-table-column label="用户姓名" width="128"><template #default="scope"><div class="portal-vue-user-cell"><el-avatar :size="24" :style="avatarStyle(scope.row.name)">{{ scope.row.name.slice(0,1) }}</el-avatar><span class="portal-vue-name">{{ scope.row.name }}</span></div></template></el-table-column>
-              <el-table-column prop="dept" label="部门组织" min-width="160" show-overflow-tooltip></el-table-column>
-              <el-table-column prop="role" label="岗位角色" width="110"></el-table-column>
-              <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip></el-table-column>
-              <el-table-column label="所属权限组" width="120"><template #default="scope"><span class="lanhu-perm-tag" :style="groupTagStyle(scope.row.group)">{{ scope.row.group }}</span></template></el-table-column>
-              <el-table-column label="账号状态" width="100"><template #default="scope"><span class="lanhu-status" :class="scope.row.status==='已停用'?'is-off':'is-on'"><i></i>{{ scope.row.status==='已停用'?'已停用':'启用中' }}</span></template></el-table-column>
-              <el-table-column prop="login" label="最近登录时间" width="156"></el-table-column>
+              <el-table-column label="序号" width="56"><template #default="scope">{{ rowNo(scope.$index) }}</template></el-table-column>
+              <el-table-column label="用户姓名" width="112"><template #default="scope"><div class="portal-vue-user-cell"><el-avatar :size="24" :style="avatarStyle(scope.row.name)">{{ scope.row.name.slice(0,1) }}</el-avatar><span class="portal-vue-name">{{ scope.row.name }}</span></div></template></el-table-column>
+              <el-table-column prop="dept" label="部门组织" min-width="128" show-overflow-tooltip></el-table-column>
+              <el-table-column prop="role" label="岗位角色" width="94"></el-table-column>
+              <el-table-column prop="email" label="邮箱" min-width="144" show-overflow-tooltip></el-table-column>
+              <el-table-column label="所属权限组" width="100"><template #default="scope"><span class="lanhu-perm-tag" :style="groupTagStyle(scope.row.group)">{{ scope.row.group }}</span></template></el-table-column>
+              <el-table-column label="账号状态" width="86"><template #default="scope"><span class="lanhu-status" :class="scope.row.status==='已停用'?'is-off':'is-on'"><i></i>{{ scope.row.status==='已停用'?'已停用':'启用中' }}</span></template></el-table-column>
+              <el-table-column prop="login" label="最近登录时间" width="150"></el-table-column>
               <el-table-column label="操作" width="236" fixed="right"><template #default="scope"><div class="portal-vue-actions"><el-button link class="lanhu-action" @click="openView(scope.row)">查看权限</el-button><el-button v-if="canEdit('用户管理')" link class="lanhu-action" @click="openAssign(scope.row)">设置权限组</el-button><el-button v-if="canEdit('用户管理')" link class="lanhu-action" @click="openPermission(scope.row)">配置权限</el-button></div></template></el-table-column>
             </el-table>
             <div class="portal-vue-pagination"><span>共 {{ filteredRows.length }} 条，当前 {{ rangeText }}</span><el-pagination v-model:current-page="page" v-model:page-size="pageSize" :page-sizes="[10,20,50]" :total="filteredRows.length" layout="sizes, prev, pager, next"></el-pagination></div>

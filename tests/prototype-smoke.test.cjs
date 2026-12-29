@@ -57,6 +57,15 @@ assert(!/<script>([\s\S]*?)<\/script>/.test(html), "入口不应再内联脚本"
 assert(html.includes('href="assets/portal-shell.css?v='), "入口应加载公共壳层样式（带版本号，避免缓存旧样式）");
 assert(portalVue.includes('visible() { return !["灵犀智析"') && !portalVue.includes("portal-vue-ai-bot-btn") && !html.includes("feishuBotAddBtn"), "灵犀智析页应去掉顶部标题区，并不再提供添加飞书机器人入口");
 assert(exists("assets/portal-shell.css") && read("assets/portal-shell.css").includes("div:first-child.portal-vue-page-head { max-width: none; width: 100%; }"), "页面头部应解除 760px 宽度限制占满内容宽度");
+// 入口只同步加载首屏所需的公共库与核心页面；其余页面脚本由 core.js 的 PAGE_SCRIPTS 按路由懒加载。
+// 因此这里校验：① 必须同步加载的库/脚本存在且顺序正确；② 所有已同步的 portal 脚本相对顺序符合 manifest；③ 未同步的 manifest 脚本都在 PAGE_SCRIPTS 中有按需加载声明；④ boot.js 永远最后加载。
+const eagerPortalFiles = portalVueFiles.filter(file => html.includes(`src="${file}"`) || html.includes(`src="${file}?`));
+const lazyPortalFiles = portalVueFiles.filter(file => !eagerPortalFiles.includes(file));
+assert(eagerPortalFiles.includes("assets/portal/core.js"), "入口应同步加载 core.js");
+assert(eagerPortalFiles.includes("assets/portal/boot.js"), "入口应同步加载 boot.js");
+assert(lazyPortalFiles.length > 0, "应保留按路由懒加载的页面脚本");
+const coreSource = read("assets/portal/core.js");
+lazyPortalFiles.forEach(file => assert(coreSource.includes(file), `PAGE_SCRIPTS 缺少懒加载脚本声明: ${file}`));
 [
   "assets/portal-routes.js",
   "assets/portal-bridge.js",
@@ -65,12 +74,13 @@ assert(exists("assets/portal-shell.css") && read("assets/portal-shell.css").incl
   "assets/vendor/element-plus.full.min.js",
   "assets/vendor/element-plus.zh-cn.min.js",
   "assets/cp-vue-module.js",
-  ...portalVueFiles
+  ...eagerPortalFiles
 ].reduce((lastIndex, source) => {
   const index = html.indexOf(`src="${source}"`) !== -1 ? html.indexOf(`src="${source}"`) : html.indexOf(`src="${source}?`);
-  assert(index > lastIndex, `脚本加载顺序错误或缺失: ${source}`);
+  assert(index > lastIndex, `同步脚本加载顺序错误或缺失: ${source}`);
   return index;
 }, -1);
+assert(html.lastIndexOf(`src="assets/portal/boot.js`) > html.lastIndexOf(`src="assets/portal/page-`), "boot.js 应在全部同步页面脚本之后加载");
 
 [
   ["assets/portal-bridge.js", portalBridge],
@@ -402,7 +412,7 @@ assert(html.includes('id="menuManagementView"') && portalVue.includes("mount(\"#
 assert(portalVue.includes("MenuManagementApp") && portalVue.includes("权限标识") && portalVue.includes("组件路径"), "菜单管理应提供层级树/组件路径/权限标识配置");
 assert(html.includes('id="skillManagementView"') && portalVue.includes("mount(\"#skillManagementView\""), "Skill 配置应挂载独立视图");
 assert(html.includes('id="skillDetailView"') && portalVue.includes("mount(\"#skillDetailView\""), "Skill 详情应挂载独立视图");
-assert(portalVue.includes("SkillDetailApp") && portalVue.includes("返回 Skill 管理") && html.includes("page-skill-detail.js"), "Skill 详情页应提供返回 Skill 管理的页头");
+assert(portalVue.includes("SkillDetailApp") && portalVue.includes("返回 Skill 管理") && JSON.parse(read("assets/portal/manifest.json")).includes("page-skill-detail.js"), "Skill 详情页应提供返回 Skill 管理的页头");
 assert(portalRoutes.includes('page: "Skill 详情"') && portalRoutes.includes('path: "/ai/skills/:skill"'), "Skill 详情应注册 #/ai/skills/:skill 地址");
 assert(portalBridge.includes("getSkillDetailId") && portalBridge.includes("setSkillDetailId") && portalBridge.includes("portalSkillDetailId"), "Skill 详情应通过 bridge 读写当前 Skill id");
 assert(portalVue.includes("sk-basic") && portalVue.includes("提示词与版本管理") && !portalVue.includes('el-tab-pane label="基本信息"') && !portalVue.includes('label="版本管理"') && !portalVue.includes('label="引用的表"'), "Skill 详情应把基本信息放顶部，下面是提示词与版本管理（不再分页签）");

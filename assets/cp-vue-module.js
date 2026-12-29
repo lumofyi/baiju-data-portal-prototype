@@ -322,7 +322,7 @@
                   <p v-if="pushStatus(scope.row).reason" class="cp-vue-status-reason">{{ pushStatus(scope.row).reason }}</p>
                 </template>
               </el-table-column>
-              <el-table-column label="操作" width="260" fixed="right">
+              <el-table-column label="操作" width="260">
                 <template #default="scope">
                   <div class="cp-vue-actions">
                     <el-button v-if="canEdit('人群包管理')" link type="primary" @click="editPackage(scope.row)">编辑</el-button>
@@ -1094,4 +1094,11 @@
     refreshList: () => vm.refreshList(),
     openForm: index => vm.openForm(index)
   };
+  // 深链 / 刷新直达人群包页时：门户路由先于本 Vue 应用执行，挂载后需按当前页面补一次显隐同步，
+  // 否则模板根节点的 hidden 会把已打开的列表 / 新建表单盖住。后续切页仍由 portal-bridge 负责。
+  try {
+    const active = window.portalVueBridge?.getPage?.() || "";
+    document.getElementById("cpListView")?.classList.toggle("hidden", active !== "人群包管理");
+    document.getElementById("cpCreateView")?.classList.toggle("hidden", active !== "新建人群包");
+  } catch (error) { /* 忽略：非门户环境下保持默认隐藏 */ }
 })();

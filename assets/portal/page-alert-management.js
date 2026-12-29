@@ -495,7 +495,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="96" fixed="right">
+            <el-table-column label="操作" width="96">
               <template #default="scope">
                 <div class="portal-vue-actions">
                   <el-button v-if="canEdit('数据告警')" link type="primary" @click="openEdit(scope.row)">编辑</el-button>

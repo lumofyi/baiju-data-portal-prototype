@@ -71,6 +71,7 @@
   /* ===== 按需延迟挂载（Lazy Mount）：首屏只挂载外壳与当前页面，其余页面切到时再挂载 ===== */
   const ALWAYS_EAGER_MOUNTS = new Set(["sidebar", "topbar", "page-head"]);
   const PAGE_TO_MOUNT_NAME = {
+    "AI 主页": "ai-home",
     "工作台": "home",
     "灵犀智析": "analysis-workbench",
     "数据看板": "data-board",
@@ -122,7 +123,7 @@
   const mountedVms = new Map();
   const scriptLoadCache = new Map();
   const pageDataLoaded = new Set();
-  const ASSET_VER = "20261225c";
+  const ASSET_VER = "20261229d";
 
   /* 路由 → 非首屏 JS 依赖清单（按顺序加载；仅在多文件 Web 模式下动态拉取） */
   const PAGE_SCRIPTS = {
@@ -142,10 +143,10 @@
     "新增API": ["assets/portal/page-api-create.js"],
     "数据告警": ["assets/portal/page-alert-management.js"],
     "看板管理": ["assets/portal/page-board-management.js"],
-    "表管理": ["assets/portal/page-asset-management.js"],
+    "表管理": ["assets/portal/page-business-lines.js", "assets/portal/page-asset-management.js"],
     "星图集市": ["assets/portal/page-table-map.js"],
-    "表详情": ["assets/portal/page-table-detail.js"],
-    "标签管理": ["assets/portal/page-tag-management.js"],
+    "表详情": ["assets/portal/page-business-lines.js", "assets/portal/page-table-detail.js"],
+    "标签管理": ["assets/portal/page-business-lines.js", "assets/portal/page-tag-management.js"],
     "维表管理": ["assets/portal/page-dimension-management.js"],
     "维表数据维护": ["assets/portal/page-dimension-data.js"],
     "字典管理": ["assets/portal/page-dictionary-management.js"],
@@ -160,13 +161,13 @@
     "配置权限": ["assets/portal/page-permission-config.js"],
     "查看权限": ["assets/portal/page-permission-read.js"],
     "权限组": ["assets/portal/page-permission-groups.js"],
-    "Skill 配置": ["assets/portal/page-skill-management.js"],
-    "Skill 详情": ["assets/portal/page-skill-detail.js"],
-    "AI 知识库": ["assets/portal/knowledge-md.js", "assets/portal/page-ai-knowledge.js"],
-    "知识库详情": ["assets/portal/knowledge-md.js", "assets/portal/page-ai-knowledge-detail.js"],
+    "Skill 配置": ["assets/portal/page-business-lines.js", "assets/portal/page-skill-management.js"],
+    "Skill 详情": ["assets/portal/knowledge-md.js", "assets/portal/page-business-lines.js", "assets/portal/page-skill-detail.js"],
+    "AI 知识库": ["assets/portal/knowledge-md.js", "assets/portal/page-business-lines.js", "assets/portal/page-ai-knowledge.js"],
+    "知识库详情": ["assets/portal/knowledge-md.js", "assets/portal/page-business-lines.js", "assets/portal/page-ai-knowledge-detail.js"],
     "模型配置": ["assets/portal/page-model-config.js"],
     "AI 反馈": ["assets/portal/page-ai-feedback.js"],
-    "访问记录": ["assets/portal/page-operation-log.js", "assets/portal/page-ai-chat-log.js"],
+    "访问记录": ["assets/portal/page-ai-chat-log.js", "assets/portal/page-operation-log.js"],
     "业务线": ["assets/portal/page-business-lines.js"],
     "菜单管理": ["assets/portal/page-menu-management.js"],
     "无权限": ["assets/portal/page-no-permission.js"]
@@ -793,8 +794,8 @@
     refreshTick.value;
     const me = loginUser();
     if (!me) return true;
-    // 工作台是每个人的默认首页，不受菜单授权控制（里面只展示本人有权限的看板）
-    if (menu === "工作台") return true;
+    // AI 主页与工作台是每个人的默认入口，不受菜单授权控制（指标卡与问题只展示与本人相关的数据）
+    if (menu === "AI 主页" || menu === "工作台") return true;
     return effectiveViewMenus(me).has(menu);
   }
 

@@ -245,7 +245,7 @@
           }
           const skill = (state.skills || []).find(item => item.id === this.skillId);
           if (!skill) return;
-          ["icon", "title", "desc", "displayDesc", "sort", "enabled", "prompt", "fallbackSkillId", "name"].forEach(key => {
+          ["icon", "title", "desc", "displayDesc", "sort", "enabled", "prompt", "fallbackSkillId", "name", "version"].forEach(key => {
             if (remote[key] !== undefined) skill[key] = remote[key];
           });
           if (Array.isArray(remote.routes)) skill.routes = remote.routes;

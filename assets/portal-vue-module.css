@@ -267,12 +267,24 @@
 .portal-vue-kpi span { display: block; color: #667085; font-size: 12px; }
 .portal-vue-kpi strong { display: block; margin-top: 6px; color: #1f2937; font-size: 24px; }
 .portal-vue-chart-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-top: 14px; }
-.portal-vue-chart { min-height: 260px; padding: 16px; border: 1px solid #e4e9f2; border-radius: 8px; }
-.portal-vue-chart h3 { margin: 0 0 16px; font-size: 14px; }
-.portal-vue-bars { height: 190px; display: flex; align-items: flex-end; justify-content: center; gap: 28px; padding: 20px 12px 0; }
-.portal-vue-bar { width: 54px; position: relative; border-radius: 5px 5px 0 0; background: #3478f6; }
-.portal-vue-bar span { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); color: #98a2b3; font-size: 11px; white-space: nowrap; }
-.portal-vue-line { width: 100%; height: 190px; }
+.portal-vue-chart { min-height: 300px; padding: 16px 18px 18px; border: 1px solid #e4e9f2; border-radius: 10px; background: #fff; display: flex; flex-direction: column; }
+.portal-vue-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.portal-vue-chart h3 { margin: 0; font-size: 14px; }
+.portal-vue-chart-legend, .portal-vue-chart-sub { display: inline-flex; align-items: center; gap: 6px; color: #8a94a6; font-size: 12px; white-space: nowrap; }
+.portal-vue-chart-legend i { width: 14px; height: 3px; border-radius: 999px; background: #3478f6; }
+.portal-vue-line { width: 100%; height: auto; max-height: 220px; display: block; flex: 1; }
+.portal-vue-chart-gridline { stroke: #eef2f7; stroke-width: 1; }
+.portal-vue-chart-axis-line { stroke: #dfe5ef; stroke-width: 1; }
+.portal-vue-chart-axis { fill: #98a2b3; font-size: 11px; font-variant-numeric: tabular-nums; }
+.portal-vue-chart-value { fill: #5b6678; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.portal-vue-chart-line { stroke: #3478f6; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.portal-vue-chart-dot { fill: #fff; stroke: #3478f6; stroke-width: 2; }
+.portal-vue-bars { height: 176px; display: flex; align-items: flex-end; justify-content: center; gap: 18px; padding: 14px 8px 0; background: repeating-linear-gradient(to top, transparent 0, transparent 42px, #eef2f7 43px); border-radius: 8px 8px 0 0; }
+.portal-vue-bar-col { flex: 1; max-width: 74px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+.portal-vue-bar-col em { color: #5b6678; font-size: 11px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.portal-vue-bar { width: 42px; border-radius: 8px 8px 2px 2px; background: linear-gradient(180deg, #5b9bff, #2f6fed); }
+.portal-vue-bar-labels { display: flex; justify-content: center; gap: 18px; padding: 8px 8px 0; border-top: 1px solid #dfe5ef; }
+.portal-vue-bar-labels span { flex: 1; max-width: 74px; text-align: center; color: #667085; font-size: 12px; white-space: nowrap; }
 
 .portal-vue-split { min-height: 620px; margin-top: 22px; display: grid; grid-template-columns: 300px minmax(0,1fr); border: 1px solid #e4e9f2; border-radius: 8px; overflow: hidden; }
 .portal-vue-split-left { min-width: 0; border-right: 1px solid #e9edf4; background: #fbfcfe; }
@@ -848,7 +860,7 @@
 .pvb-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
 .pvb-panel { min-width: 0; min-height: 260px; padding: 14px 16px 12px; background: #fff; border: 1px solid var(--pvb-line); border-radius: 20px; }
 .pvb-panel h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--pvb-ink); }
-.pvb-bars { height: 200px; display: flex; align-items: flex-end; justify-content: center; gap: 30px; padding: 0 12px; border-bottom: 1px solid var(--pvb-line); }
+.pvb-bars { height: 226px; display: flex; align-items: flex-end; justify-content: center; gap: 30px; padding: 0 12px 26px; border-bottom: 1px solid var(--pvb-line); }
 .pvb-bar-col { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 48px; }
 .pvb-bar { width: 28px; border-radius: 8px 8px 0 0; }
 .pvb-bar-col em { margin-bottom: 4px; white-space: nowrap; font-style: normal; font-size: 11px; color: var(--pvb-ink3); font-variant-numeric: tabular-nums; }

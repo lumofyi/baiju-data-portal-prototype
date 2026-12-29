@@ -39,7 +39,7 @@
             <el-table-column prop="calc" label="计算口径" min-width="240" show-overflow-tooltip><template #default="scope">{{ scope.row.calc || '—' }}</template></el-table-column>
             <el-table-column prop="freq" label="更新频率" width="100"><template #default="scope">{{ scope.row.freq || '—' }}</template></el-table-column>
             <el-table-column label="覆盖率" width="100" align="right"><template #default="scope">{{ scope.row.cov ?? '—' }}<span v-if="scope.row.cov!==undefined">%</span></template></el-table-column>
-            <el-table-column label="操作" width="88" fixed="right"><template #default="scope"><el-button v-if="canEdit('标签管理')" link type="primary" @click="openEdit(scope.row)">编辑</el-button></template></el-table-column>
+            <el-table-column label="操作" width="88"><template #default="scope"><el-button v-if="canEdit('标签管理')" link type="primary" @click="openEdit(scope.row)">编辑</el-button></template></el-table-column>
           </el-table>
           <div class="portal-vue-pagination"><span>共 {{ filteredRows.length }} 条，当前 {{ rangeText }}</span><el-pagination v-model:current-page="page" v-model:page-size="pageSize" :page-sizes="[10,20,50]" :total="filteredRows.length" layout="sizes, prev, pager, next"></el-pagination></div>
         </section>

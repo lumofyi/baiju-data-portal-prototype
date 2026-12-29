@@ -235,6 +235,25 @@
             </div>
           </div>
 
+          <!-- 智能需求搜索推荐：置于卡片网格之前、文档流内，避免悬浮底栏遮挡卡片 -->
+          <div class="tm-floating-dock" data-test="tm-floating-dock">
+            <div class="tm-floating-intents">
+              <button v-for="intent in currentQuickIntents" :key="intent.label" type="button" class="tm-intent-chip" :class="{ active: query === intent.query }" @click="query = intent.query">{{ intent.label }}</button>
+            </div>
+            <div class="tm-search-box is-floating" :class="{ active: !!query.trim() }">
+              <span class="tm-search-ico" v-html="icon('spark')"></span>
+              <input
+                v-model="query"
+                type="text"
+                :placeholder="activeTab === 'tables' ? '输入业务需求或指标，如：昨天巨量各计划的消耗与 CPA，智能推荐合适数据表…' : '输入想看的看板主题，如：存量经营分析、号卡订单、财务对账，智能推荐看板…'"
+                aria-label="按业务需求搜索并推荐"
+                data-test="tm-search-input"
+              />
+              <button v-if="query" type="button" class="tm-search-clear" aria-label="清空需求" @click="query = ''"><span v-html="icon('close')"></span></button>
+              <button type="button" class="tm-search-btn" @click="focusResults">智能推荐</button>
+            </div>
+          </div>
+
           <!-- 视角 A：数据表卡片网格（分页展示） -->
           <div v-if="activeTab === 'tables'" class="tm-grid" data-test="tm-grid">
             <article
@@ -384,25 +403,6 @@
               background
               small
             />
-          </div>
-
-          <!-- 悬浮在页面中下方的智能需求搜索推荐 Dock -->
-          <div class="tm-floating-dock" data-test="tm-floating-dock">
-            <div class="tm-floating-intents">
-              <button v-for="intent in currentQuickIntents" :key="intent.label" type="button" class="tm-intent-chip" :class="{ active: query === intent.query }" @click="query = intent.query">{{ intent.label }}</button>
-            </div>
-            <div class="tm-search-box is-floating" :class="{ active: !!query.trim() }">
-              <span class="tm-search-ico" v-html="icon('spark')"></span>
-              <input
-                v-model="query"
-                type="text"
-                :placeholder="activeTab === 'tables' ? '输入业务需求或指标，如：昨天巨量各计划的消耗与 CPA，智能推荐合适数据表…' : '输入想看的看板主题，如：存量经营分析、号卡订单、财务对账，智能推荐看板…'"
-                aria-label="按业务需求搜索并推荐"
-                data-test="tm-search-input"
-              />
-              <button v-if="query" type="button" class="tm-search-clear" aria-label="清空需求" @click="query = ''"><span v-html="icon('close')"></span></button>
-              <button type="button" class="tm-search-btn" @click="focusResults">智能推荐</button>
-            </div>
           </div>
 
           <!-- 详情抽屉（数据表：字段字典；数据看板：可见成员名单） -->

@@ -40,7 +40,7 @@
             </div>
           </div>
           <el-table v-if="viewMode === 'row' || viewMode === 'modal'" :data="draftRows" class="portal-vue-table" border empty-text="暂无数据，请新增行">
-            <el-table-column v-for="field in editorFields" :key="field.name" min-width="180">
+            <el-table-column v-for="field in editorFields" :key="field.name" min-width="200" show-overflow-tooltip>
               <template #header>
                 <span>{{ field.comment || field.name }}</span>
                 <el-tag v-if="field.dictId" size="small" effect="plain" class="portal-vue-field-dict">{{ dictLabel(field) }}</el-tag>
@@ -55,7 +55,7 @@
                 <span v-else class="portal-vue-dim-cell">{{ displayValue(scope.row[field.name], field) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="150" fixed="right"><template #default="scope">
+            <el-table-column label="操作" width="150"><template #default="scope">
               <template v-if="viewMode === 'row' && scope.$index === editingKey">
                 <el-button v-if="canEdit('维表管理')" link type="primary" @click="saveRow">保存</el-button>
                 <el-button link @click="cancelRow(scope.$index)">取消</el-button>

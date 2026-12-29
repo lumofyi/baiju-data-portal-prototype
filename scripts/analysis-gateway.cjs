@@ -2913,7 +2913,27 @@ async function handleRequest(req, res) {
   if (req.method === "GET" && url.pathname === "/v1/skills") {
     return sendJson(res, 200, loadSkillRegistry().map(entry => {
       const manifest = skillManifest(entry.id) || {};
-      return { ...manifest, ...entry, dir: undefined, tools: (manifest.tools || []).map(tool => tool.name), tables: resolveSkillTables(entry, skillPacks.get(entry.id)) };
+      const merged = { ...manifest, ...entry, dir: undefined, tools: (manifest.tools || []).map(tool => tool.name), tables: resolveSkillTables(entry, skillPacks.get(entry.id)) };
+      /* 列表与详情共用这份配置：内置 Skill 的提示词正文在 SKILL.md；还没在后台保存过版本时，以当前版本号生成一个线上版本，
+         避免网关只返回展示清单，导致前端详情提示词空白、列表与详情的版本号各说各话。 */
+      if (typeof merged.prompt !== "string") merged.prompt = skillInstructions(entry.id) || "";
+      if (!Array.isArray(merged.versions) || !merged.versions.length) {
+        merged.versions = [{
+          version: merged.version || "v1.0",
+          time: entry.installedAt ? new Date(entry.installedAt).toLocaleString("zh-CN", { hour12: false }) : "初始",
+          operator: "系统",
+          note: "内置版本",
+          current: true,
+          status: "已发布",
+          grayUsers: [],
+          snapshot: {
+            prompt: merged.prompt,
+            tables: merged.tables || [],
+            ...(merged.kind === "router" ? { routes: merged.routes || [], fallbackSkillId: merged.fallbackSkillId || "" } : {})
+          }
+        }];
+      }
+      return merged;
     }));
   }
 

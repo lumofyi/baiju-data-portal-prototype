@@ -10,10 +10,11 @@
   <link rel="stylesheet" href="assets/portal-vue-module.css?v=20261222b" />
   <link rel="stylesheet" href="assets/portal-shell.css?v=20261222b" />
   <link rel="stylesheet" href="assets/portal-lanhu-theme.css?v=20261222b" />
-  <link rel="stylesheet" href="assets/portal-ai-ui.css?v=20261222b" />
+  <link rel="stylesheet" href="assets/portal-ai-ui.css?v=20261229c" />
   <link rel="stylesheet" href="assets/portal-ai-chat.css?v=20261222b" />
-  <link rel="stylesheet" href="assets/portal-home.css?v=20261225a" />
+  <link rel="stylesheet" href="assets/portal-home.css?v=20261229c" />
   <link rel="stylesheet" href="assets/portal-heroui-theme.css?v=20261225d" />
+  <link rel="stylesheet" href="assets/portal-ai-home.css?v=20261229b" />
 </head>
 <body>
   <section class="login-view" id="loginView">
@@ -100,6 +101,7 @@
           </div>
         </div>
 
+        <div class="manager-view hidden" id="aiHomeView"></div>
         <div class="manager-view hidden" id="homeView"></div>
         <div class="manager-view hidden" id="analysisWorkbenchView"></div>
         <div class="manager-view hidden" id="alertManagementView"></div>
@@ -828,20 +830,24 @@
   </div>
 
   <script src="assets/gateway-auth.js?v=20261217a"></script>
-  <script src="assets/portal-routes.js?v=20261215ad"></script>
-  <script src="assets/portal-bridge.js?v=20261215ad"></script>
+  <script src="assets/portal-routes.js?v=20261229a"></script>
+  <script src="assets/portal-bridge.js?v=20261229a"></script>
   <script src="assets/cp-bridge.js?v=20260903g"></script>
   <script src="assets/vendor/vue.global.prod.js"></script>
   <script src="assets/vendor/element-plus.full.min.js"></script>
   <script src="assets/vendor/element-plus.zh-cn.min.js"></script>
-  <script src="assets/cp-vue-module.js?v=20260915k"></script>
-  <script src="assets/portal/core.js?v=20261225c"></script>
-  <script src="assets/portal/ai-ui.js?v=20261215az"></script>
-  <script src="assets/portal/page-sidebar.js?v=20261222b"></script>
-  <script src="assets/portal/page-topbar.js?v=20261215f"></script>
-  <script src="assets/portal/page-head.js?v=20261215ad"></script>
-  <script src="assets/portal/board-view.js?v=20261215bg"></script>
-  <script src="assets/portal/page-home.js?v=20261225c"></script>
-  <script src="assets/portal/boot.js?v=20261225c"></script>
+  <script src="assets/cp-vue-module.js?v=20261229c"></script>
+  <script src="assets/portal/core.js?v=20261229d"></script>
+  <script src="assets/portal/ai-ui.js?v=20261229d"></script>
+  <script src="assets/portal/page-sidebar.js?v=20261229d"></script>
+  <script src="assets/portal/page-topbar.js?v=20261229d"></script>
+  <script src="assets/portal/page-head.js?v=20261229d"></script>
+  <script src="assets/portal/board-view.js?v=20261229d"></script>
+  <script src="assets/portal/page-home.js?v=20261229d"></script>
+  <script src="assets/vendor/gpt-vis.min.js?v=20261229a"></script>
+  <script src="assets/portal/ai-home-data.js?v=20261229d"></script>
+  <script src="assets/portal/ai-home-profile.js?v=20261229d"></script>
+  <script src="assets/portal/page-ai-home.js?v=20261229d"></script>
+  <script src="assets/portal/boot.js?v=20261229d"></script>
 </body>
 </html>

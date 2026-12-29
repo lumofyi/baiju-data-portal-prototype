@@ -105,7 +105,7 @@
                 <el-table-column prop="submitter" label="上报人" width="100"></el-table-column>
                 <el-table-column prop="media" label="媒体" width="140"></el-table-column>
                 <el-table-column prop="accounts" label="账户数" width="90" align="center"></el-table-column>
-                <el-table-column prop="checked" label="校验" width="150"></el-table-column>
+                <el-table-column prop="checked" label="校验" min-width="150"></el-table-column>
                 <el-table-column label="操作" width="130" align="center">
                   <template #default="scope">
                     <el-button link type="primary" @click="gotoCompare">查看消耗对比</el-button>

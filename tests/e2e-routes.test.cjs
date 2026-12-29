@@ -171,7 +171,7 @@ describe("路由端到端", () => {
     assert.equal(await hashOf(page), "#/dashboard/QB_001", "不存在的看板：显示默认看板并把地址改成它");
 
     await reloadAt(page, "#/no/such/page");
-    assert.equal(await hashOf(page), "#/home", "无法识别的地址回到默认首页（工作台）");
+    assert.equal(await hashOf(page), "#/ai-home", "无法识别的地址回到默认首页（AI 主页）");
     await page.waitForFunction(() => /地址无法识别/.test([...document.querySelectorAll(".el-message")].map(el => el.textContent).join("|")));
   }));
 

@@ -1212,7 +1212,7 @@
       window.addEventListener("portal:page-change",this.pageHandler);
       this.loadModels();
       this.loadGatewaySkills();
-      this.loadHistory();
+      this.loadHistory().then(()=>this.$nextTick(()=>{this.scrollChatToStart();this.enhanceRichViews();}));
       this.$nextTick(()=>this.enhanceRichViews());
     },
     updated(){this.enhanceRichViews();},

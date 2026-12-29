@@ -22,6 +22,9 @@ const imagePaths = [
   // 侧栏图标按「默认/选中」成对列举：漏一个就会让单文件版在别人电脑上缺图标
   "assets/nav-home-default.svg",
   "assets/nav-home-active.svg",
+  // AI 主页：房屋 + 灵犀星芒，默认 / 选中两态成对
+  "assets/nav-aihome-default.svg",
+  "assets/nav-aihome-active.svg",
   "assets/nav-analysis-default.svg",
   "assets/nav-analysis-active.svg",
   "assets/nav-alert-default.svg",
@@ -65,6 +68,7 @@ const textAssets = [
   { assetPath: "assets/portal-ai-chat.css", kind: "style" },
   { assetPath: "assets/portal-home.css", kind: "style" },
   { assetPath: "assets/portal-heroui-theme.css", kind: "style" },
+  { assetPath: "assets/portal-ai-home.css", kind: "style" },
   { assetPath: "assets/gateway-auth.js", kind: "script" }, // 必须在 portal-bridge.js 之前：负责登录态与请求鉴权
   { assetPath: "assets/portal-routes.js", kind: "script" }, // 必须在 portal-bridge.js 之前：页面名与地址的对照表
   { assetPath: "assets/portal-bridge.js", kind: "script" },
@@ -72,6 +76,7 @@ const textAssets = [
   { assetPath: "assets/vendor/vue.global.prod.js", kind: "script" },
   { assetPath: "assets/vendor/element-plus.full.min.js", kind: "script" },
   { assetPath: "assets/vendor/element-plus.zh-cn.min.js", kind: "script" },
+  { assetPath: "assets/vendor/gpt-vis.min.js", kind: "script" },
   { assetPath: "assets/cp-vue-module.js", kind: "script" },
   // 门户前端按页面拆成 assets/portal/*.js，按 manifest.json 的加载顺序逐个内联
   ...JSON.parse(fs.readFileSync(path.join(root, "assets/portal/manifest.json"), "utf8")).map(file => ({ assetPath: `assets/portal/${file}`, kind: "script" }))

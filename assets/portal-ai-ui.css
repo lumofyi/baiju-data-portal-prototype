@@ -7,6 +7,9 @@
   --ai-accent: #171717; --ai-accent-hover: #262626; --ai-accent-tint: #F5F5F5;
   --ai-amber: #B45309; --ai-amber-tint: #FFFBEB; --ai-ok: #16A34A; --ai-ok-tint: #F0FDF4; --ai-danger: #DC2626; --ai-danger-tint: #FEF2F2;
   --ai-chart-1: #171717; --ai-chart-2: #525252; --ai-chart-3: #8A8A8A; --ai-chart-grid: #EFEFEF;
+  /* 工作台告警 / 渠道分布语义色（portal-home.css 只引用令牌，不写死颜色） */
+  --ai-tone-danger: #ef4444; --ai-tone-warn: #d97706; --ai-tone-info: #2563eb; --ai-tone-purple: #7c3aed; --ai-tone-ok: #16a34a;
+  --ai-tone-danger-ink: #b91c1c; --ai-tone-warn-ink: #b45309; --ai-tone-info-ink: #1d4ed8; --ai-tone-purple-ink: #6d28d9; --ai-tone-ok-ink: #15803d; --ai-danger-strong: #dc2626;
   --ai-r-sm: 8px; --ai-r-md: 14px; --ai-r-lg: 22px;
   --ai-shadow-1: 0 1px 2px rgba(0, 0, 0, .04);
   --ai-shadow-2: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px -8px rgba(0, 0, 0, .12);

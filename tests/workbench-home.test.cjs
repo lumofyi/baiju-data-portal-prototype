@@ -14,24 +14,25 @@ function loadHelpers() {
   return window.PortalVue.homeHelpers;
 }
 
-test("工作台是默认页面：路由 /home、没有地址时进入工作台", () => {
+test("AI 主页是默认页面：路由 /ai-home、没有地址时进入 AI 主页，工作台保留 /home", () => {
   const routes = read("assets/portal-routes.js");
+  assert.match(routes, /\{ page: "AI 主页", path: "\/ai-home" \}/);
   assert.match(routes, /\{ page: "工作台", path: "\/home" \}/);
-  assert.match(routes, /const DEFAULT_PAGE = "工作台";/);
+  assert.match(routes, /const DEFAULT_PAGE = "AI 主页";/);
   const bridge = read("assets/portal-bridge.js");
-  assert.match(bridge, /const source = rawHash \|\| "#\/home";/);
-  assert.match(bridge, /setSimplePage\("工作台"\); \}/);
+  assert.match(bridge, /const source = rawHash \|\| "#\/ai-home";/);
+  assert.match(bridge, /setSimplePage\("AI 主页"\); \}/);
 });
 
-test("工作台在侧栏第一位、页签固定不可关闭、所有人可见", () => {
+test("工作台保留在侧栏、页签固定不可关闭、所有人可见", () => {
   const bridge = read("assets/portal-bridge.js");
   const nav = bridge.slice(bridge.indexOf("const simpleNav"), bridge.indexOf("];", bridge.indexOf("const simpleNav")));
   assert.ok(nav.indexOf('group: "工作台"') < nav.indexOf('group: "灵犀智析"'), "工作台应排在灵犀智析前面");
   assert.match(bridge, /\{ name: "工作台", page: "工作台", icon: "home", closable: false \}/);
-  assert.match(bridge, /closable: page !== "数据看板" && page !== "工作台"/);
+  assert.match(bridge, /closable: page !== "数据看板" && page !== "工作台" && page !== "AI 主页"/);
   assert.match(bridge, /home: \{ default: "assets\/nav-home-default.svg", active: "assets\/nav-home-active.svg" \}/);
   assert.ok(fs.existsSync(path.join(root, "assets/nav-home-default.svg")) && fs.existsSync(path.join(root, "assets/nav-home-active.svg")));
-  assert.match(read("assets/portal/core.js"), /if \(menu === "工作台"\) return true;/);
+  assert.match(read("assets/portal/core.js"), /if \(menu === "AI 主页" \|\| menu === "工作台"\) return true;/);
   assert.match(bridge, /getElementById\("homeView"\)\?\.classList\.toggle\("hidden", page !== "工作台"\)/);
 });
 

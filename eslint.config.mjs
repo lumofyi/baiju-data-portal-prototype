@@ -9,6 +9,6 @@ export default [
     languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: { ...globals.browser, PortalRoutes: "readonly" } },
     rules: { "no-undef": "error" }
   },
-  // 路由表同时给浏览器（window.PortalRoutes）和单元测试（require）使用
-  { files: ["assets/portal-routes.js", "assets/portal/knowledge-md.js"], languageOptions: { globals: { ...globals.browser, ...globals.node } } }
+  // 路由表、知识 Markdown 与 AI 主页数据 / 配置解析同时给浏览器和单元测试（require）使用
+  { files: ["assets/portal-routes.js", "assets/portal/knowledge-md.js", "assets/portal/ai-home-data.js", "assets/portal/ai-home-profile.js"], languageOptions: { globals: { ...globals.browser, ...globals.node } } }
 ];

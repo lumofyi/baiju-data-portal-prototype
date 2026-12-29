@@ -29,6 +29,21 @@ npm test
 在 `page-menu-management.js` 的菜单树里加一项。`npm run lint`（ESLint `no-undef`）会检查页面文件里有没有用到没定义的变量，
 `tests/lint.test.cjs` 与浏览器冒烟测试会检查清单一致与每个菜单页都能打开。
 
+**AI 主页**（`#/ai-home`，默认首页）：`assets/portal/page-ai-home.js` + `assets/portal/ai-home-data.js` + `assets/portal-ai-home.css`，
+展示当前用户关注指标、AI 发现的问题与实时告警，点指标 / 问题 / 告警打开右侧详情抽屉；调整关注与「确认已关注」写入浏览器本地存储。
+图表使用本地化的 `assets/vendor/gpt-vis.min.js`（`@antv/gpt-vis` 1.6.2，无需外网 CDN）。原「工作台」保留在 `#/home`。
+
+**AI 看板配置（v2）**：`assets/portal/ai-home-profile.js` 负责个人看板配置与自然语言解析。
+
+- 每位成员有独立的关注指标、达标值与计算规则（`PROFILE_SEEDS` 按姓名预置，其余按岗位 / 权限组回落），保存在
+  `localStorage["portalAiHome:profile:<姓名>"]`，互不影响；指标按所选口径（`ai-home-data.js` 的 `RULE_OPTIONS`）实时重算，
+  指标卡、趋势目标线、达标状态、AI 问题与解读同步变化。
+- AI 主页「AI 改看板」打开「灵犀 · 看板配置助手」，支持通过自然语言改达标值（如「把 ROI 达标值调到 2.30」/「提高 10%」）、
+  改计算规则（如「ROI 改成 订单金额 ÷ 消耗」/「ROI 不含退款」）、增加 / 移除 / 替换关注指标；每次先展示结构化变更与近 7 日影响预览，
+  点「应用到看板」后才写入当前账号配置。当前为本地规则解析的原型演示，未调用真实模型。
+- 领导可在管理范围内切换查看成员看板：管理范围复用现有 `manageScopeAll` / `manageScope` 语义（部门含下级、`user:<姓名>`、全部用户），
+  只列出在职且已分配权限组的成员；成员看板为**只读查看**，不提供 AI 改看板、调整关注或确认告警，返回「我的看板」后恢复本人可编辑。
+
 ### 页面地址（路由）
 
 页面地址是英文 hash：`https://gxt.lumofyi.com/#/permission/users`。对照表在 `assets/portal-routes.js`（页面里用 `window.PortalRoutes`），页面内部仍用中文页面名，改地址只改这一张表。
