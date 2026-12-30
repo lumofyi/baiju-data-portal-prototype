@@ -50,5 +50,6 @@
   "page-ops-env.js",
   "page-alert-management.js",
   "page-ai-feedback.js",
+  "page-ai-home-config.js",
   "boot.js"
 ]

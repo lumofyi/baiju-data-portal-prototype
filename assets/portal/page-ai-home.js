@@ -12,7 +12,7 @@
 (() => {
   "use strict";
   if (!window.PortalVue || !window.PortalAiHomeData || !window.PortalAiHomeProfile) return;
-  const { bridge, ep, loginUser, manageScopeSummary, mount, refreshTick, state } = window.PortalVue;
+  const { bridge, ep, fetchGateway, loginUser, manageScopeSummary, mount, refreshTick, state } = window.PortalVue;
   const D = window.PortalAiHomeData;
   const P = window.PortalAiHomeProfile;
 
@@ -57,12 +57,29 @@
   function writeStore(name, value, ownerName) {
     try { localStorage.setItem(storeKey(name, ownerName), JSON.stringify(value)); } catch (error) { /* 隐私模式忽略 */ }
   }
-  function profileStoreKey(ownerName) { return "portalAiHome:profile:" + ownerName; }
-  /** 读取某位成员的看板配置：优先新版 profile，其次兼容上一版只保存 followed 的本地数据，最后回落到个人 / 岗位默认 */
-  function loadProfileFor(ownerName, user) {
+  function profileStoreKey(ownerName, line) {
+    const base = "portalAiHome:profile:" + ownerName;
+    return line && line !== D.ALL_LINES ? base + ":line:" + line : base;
+  }
+  function readProfileStore(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (error) { return null; }
+  }
+  /* 服务端生效配置缓存：key = 成员|业务线 → { profile, source }（source: personal / user-template / group-template / default）。
+     服务端是多人协作下的唯一权威来源；本地 localStorage 只在离线或尚未拉到服务端配置时兜底，并作为旧版本个人修改的迁移草稿。 */
+  const serverProfiles = new Map();
+  function profileCacheKey(ownerName, line) {
+    return ownerName + "|" + D.normalizeLine(line);
+  }
+  function cachedProfile(ownerName, line) {
+    return serverProfiles.get(profileCacheKey(ownerName, line)) || null;
+  }
+  /** 读取某位成员的看板配置：优先服务端生效配置，其次新版本地 profile（兼容上一版只保存 followed 的本地数据），最后回落到个人 / 岗位默认 */
+  function loadProfileFor(ownerName, user, line) {
     const seed = P.profileSeedFor(user || { name: ownerName });
-    let stored = null;
-    try { stored = JSON.parse(localStorage.getItem(profileStoreKey(ownerName)) || "null"); } catch (error) { stored = null; }
+    const hit = cachedProfile(ownerName, line);
+    if (hit) return P.sanitizeProfile(hit.profile, seed);
+    const scope = D.normalizeLine(line);
+    const stored = (scope !== D.ALL_LINES ? readProfileStore(profileStoreKey(ownerName, scope)) : null) || readProfileStore(profileStoreKey(ownerName));
     if (stored) return P.sanitizeProfile(stored, seed);
     const legacy = readStore("followed", null, ownerName);
     const followed = Array.isArray(legacy) && legacy.length ? legacy : seed.followed;
@@ -98,6 +115,20 @@
                 <span class="pv-ah-eyebrow-badge"><span class="pv-ah-ai-mark" v-html="icons.spark"></span>灵犀 AI 日报</span>
                 <span class="pv-ah-eyebrow-dot"></span>
                 <span class="pv-ah-eyebrow-date">{{ today.dateText }}</span>
+                <span class="pv-ah-eyebrow-dot"></span>
+                <div class="pv-ah-line-switch" role="tablist" aria-label="业务线视角" data-test="ai-line-switch">
+                  <span class="pv-ah-line-label">业务线</span>
+                  <button
+                    v-for="line in businessLines"
+                    :key="line"
+                    type="button"
+                    role="tab"
+                    :class="{ active: businessLine === line }"
+                    :aria-selected="businessLine === line ? 'true' : 'false'"
+                    :data-test="'ai-line-' + (line === '全部业务线' ? 'all' : line)"
+                    @click="setBusinessLine(line)"
+                  >{{ line === '全部业务线' ? '全部' : line }}</button>
+                </div>
               </div>
               <h1 class="pv-ah-greeting"><template v-if="isViewingOther">{{ ownerName }}的看板</template><template v-else>{{ hello }}，{{ ownerName }}</template></h1>
               <p class="pv-ah-brief">
@@ -129,7 +160,7 @@
                 <span class="pv-ah-fact-sep"></span>
                 <div class="pv-ah-fact">
                   <span class="pv-ah-fact-k">AI 分析范围</span>
-                  <strong class="pv-ah-fact-v">{{ followed.length }} 项指标 · {{ issues.length }} 个问题 · {{ alerts.length }} 条告警</strong>
+                  <strong class="pv-ah-fact-v">{{ lineScopeText }} · {{ followed.length }} 项指标 · {{ issues.length }} 个问题 · {{ alerts.length }} 条告警</strong>
                 </div>
               </div>
             </div>
@@ -139,7 +170,7 @@
             <div class="pv-ah-section-head">
               <div class="pv-ah-section-title">
                 <h2 id="pv-ah-kpi-title">{{ isViewingOther ? 'TA 关注的指标' : '我关注的指标' }}</h2>
-                <span>近 7 日 · 对比上周期</span>
+                <span>近 7 日 · 对比上周期 · {{ lineScopeText }}</span>
               </div>
               <div class="pv-ah-section-actions">
                 <button v-if="canEditCurrent" type="button" class="pv-ah-ai-entry" data-test="ai-config-open" @click="openAiEdit()"><span v-html="icons.spark"></span>AI 改看板</button>
@@ -360,13 +391,14 @@
             </template>
           </el-dialog>
 
-          <el-drawer
+          <el-dialog
             v-model="drawerOpen"
-            :with-header="false"
-            size="580px"
+            width="820px"
             append-to-body
+            align-center
+            :show-close="false"
             :close-on-click-modal="true"
-            class="pv-ah-drawer"
+            class="pv-ah-drawer pv-ah-detail-dialog"
             data-test="ai-detail-drawer"
             @opened="onDrawerOpened"
             @closed="onDrawerClosed"
@@ -601,7 +633,7 @@
                 </footer>
               </template>
             </div>
-          </el-drawer>
+          </el-dialog>
 
           <el-dialog v-model="viewerOpen" width="600px" append-to-body align-center class="pv-ah-viewer-dialog" :show-close="false" data-test="ai-viewer-dialog">
             <template #header>
@@ -737,6 +769,8 @@
       hour: new Date().getHours(),
       today: D.todayMeta(),
       profile: { followed: D.DEFAULT_FOLLOWED.slice(), targets: {}, rules: {} },
+      profileVersion: 0,
+      businessLine: D.ALL_LINES,
       viewerName: "",
       viewerOpen: false,
       aiOpen: false,
@@ -772,6 +806,8 @@
       ownerRole() { return this.ownerUser?.role || "成员"; },
       isViewingOther() { return Boolean(this.selfName) && this.ownerName !== this.selfName; },
       canEditCurrent() { return !this.isViewingOther; },
+      businessLines() { return D.BUSINESS_LINES.slice(); },
+      lineScopeText() { return this.businessLine === D.ALL_LINES ? "全部业务线" : this.businessLine + "业务线"; },
       hello() { return greeting(this.hour); },
       briefPrefix() { return this.isViewingOther ? "TA 的" : "今天"; },
       quickAsks() {
@@ -797,7 +833,7 @@
         const roi = this.effectiveMap.roi;
         const factor = roi && roi.rule && Number(roi.rule.factor) ? Number(roi.rule.factor) : 1;
         const target = this.channelTarget;
-        return D.CHANNEL_ROI.map(item => {
+        return D.channelsForLine(this.businessLine).map(item => {
           const value = Number((item.value * factor).toFixed(2));
           const below = value < target;
           return { category: item.category, value, below, group: below ? "低于目标" : "达标", valueText: value.toFixed(2) };
@@ -813,7 +849,7 @@
         return "已达到目标 " + target.toFixed(2) + "，保持当前投放结构。";
       },
       followed() { return this.profile.followed; },
-      effectiveMetrics() { return P.metricsForProfile(this.profile); },
+      effectiveMetrics() { return P.metricsForProfile(this.profile, this.businessLine); },
       effectiveMap() {
         const map = {};
         this.effectiveMetrics.forEach(metric => { map[metric.id] = metric; });
@@ -835,7 +871,7 @@
       chartMetric() {
         return this.effectiveMap[this.chartMetricId] || this.followedMetrics[0] || this.effectiveMetrics[0];
       },
-      issues() { return P.issuesForProfile(this.profile); },
+      issues() { return P.issuesForProfile(this.profile, this.businessLine); },
       issueMap() {
         const map = {};
         this.issues.forEach(issue => { map[issue.id] = issue; });
@@ -844,15 +880,20 @@
       channelIssue() { return this.issues.find(issue => issue.id === "roi-xinmeiti") || D.ISSUE_MAP["roi-xinmeiti"]; },
       alerts() {
         let list = this.isViewingOther ? D.ALERTS.filter(alert => alert.id !== "alert-login") : D.ALERTS.slice();
+        if (this.businessLine !== D.ALL_LINES) {
+          const allowed = D.lineScope(this.businessLine).alerts;
+          list = list.filter(alert => allowed.indexOf(alert.id) >= 0);
+        }
         const roi = this.effectiveMap.roi;
         if (roi && roi.target !== null && roi.target !== undefined) {
           if (roi.status.tone === "ok") {
             list = list.filter(alert => alert.id !== "alert-roi");
           } else {
+            const scopeName = this.businessLine === D.ALL_LINES ? "整体" : this.businessLine;
             list = list.map(alert => alert.id === "alert-roi" ? {
               ...alert,
-              title: "整体 ROI " + roi.status.text,
-              summary: "近 7 日整体 ROI 为 " + roi.kpiText + "，" + roi.status.text + "（目标 " + D.formatMetricValue(roi, roi.target) + "）；新媒体渠道近 3 日持续走弱。",
+              title: scopeName + " ROI " + roi.status.text,
+              summary: "近 7 日" + scopeName + " ROI 为 " + roi.kpiText + "，" + roi.status.text + "（目标 " + D.formatMetricValue(roi, roi.target) + "）；新媒体渠道近 3 日持续走弱。",
               timeline: alert.timeline.map((node, index) => index === 0 ? { ...node, text: "规则命中：近 7 日 ROI " + roi.kpiText + "，" + roi.status.text } : node)
             } : alert);
           }
@@ -870,12 +911,24 @@
       drawerMetric() { return this.activeKind === "metric" ? this.activeData : null; },
       drawerIssue() { return this.activeKind === "issue" ? this.activeData : null; },
       drawerAlert() { return this.activeKind === "alert" ? this.activeData : null; },
-      drawerMetricAlerts() { return ((this.drawerMetric && this.drawerMetric.relatedAlerts) || []).map(id => this.alertMap[id] || D.ALERT_MAP[id]).filter(Boolean); },
-      drawerMetricIssues() { return ((this.drawerMetric && this.drawerMetric.relatedIssues) || []).map(id => this.issueMap[id] || D.ISSUE_MAP[id]).filter(Boolean); },
-      drawerIssueAlerts() { return ((this.drawerIssue && this.drawerIssue.relatedAlerts) || []).map(id => this.alertMap[id] || D.ALERT_MAP[id]).filter(Boolean); },
+      drawerMetricAlerts() {
+        return ((this.drawerMetric && this.drawerMetric.relatedAlerts) || [])
+          .map(id => this.alertMap[id] || (this.businessLine === D.ALL_LINES ? D.ALERT_MAP[id] : null)).filter(Boolean);
+      },
+      drawerMetricIssues() {
+        return ((this.drawerMetric && this.drawerMetric.relatedIssues) || [])
+          .map(id => this.issueMap[id] || (this.businessLine === D.ALL_LINES ? D.ISSUE_MAP[id] : null)).filter(Boolean);
+      },
+      drawerIssueAlerts() {
+        return ((this.drawerIssue && this.drawerIssue.relatedAlerts) || [])
+          .map(id => this.alertMap[id] || (this.businessLine === D.ALL_LINES ? D.ALERT_MAP[id] : null)).filter(Boolean);
+      },
       drawerIssueMetricObjs() { return ((this.drawerIssue && this.drawerIssue.relatedMetrics) || []).map(id => this.effectiveMap[id]).filter(Boolean); },
       drawerAlertMetricObjs() { return ((this.drawerAlert && this.drawerAlert.relatedMetrics) || []).map(id => this.effectiveMap[id]).filter(Boolean); },
-      drawerAlertIssueObjs() { return ((this.drawerAlert && this.drawerAlert.relatedIssues) || []).map(id => this.issueMap[id] || D.ISSUE_MAP[id]).filter(Boolean); },
+      drawerAlertIssueObjs() {
+        return ((this.drawerAlert && this.drawerAlert.relatedIssues) || [])
+          .map(id => this.issueMap[id] || (this.businessLine === D.ALL_LINES ? D.ISSUE_MAP[id] : null)).filter(Boolean);
+      },
       issueBoardButtonText() {
         if (!this.drawerIssue) return "打开数据看板";
         return this.drawerIssue.board === "看板管理" ? "前往看板管理" : "打开数据看板";
@@ -886,10 +939,11 @@
       },
       memberRows() {
         refreshTick.value;
+        this.profileVersion;
         const rows = [];
         this.availableMembers.forEach(user => {
-          const p = loadProfileFor(user.name, user);
-          const metrics = P.followedMetricsForProfile(p);
+          const p = loadProfileFor(user.name, user, this.businessLine);
+          const metrics = P.followedMetricsForProfile(p, this.businessLine);
           rows.push({ name: user.name, dept: user.dept || "", role: user.role || "成员", group: user.group || "", metrics: metrics.map(m => m.short) });
         });
         return rows;
@@ -926,7 +980,8 @@
       this._aiTimers = [];
       const self = loginUser()?.name || "访客";
       this.viewerName = self;
-      this.profile = loadProfileFor(self, loginUser());
+      this.businessLine = D.ALL_LINES;
+      this.profile = loadProfileFor(self, loginUser(), this.businessLine);
       if (!this.profile.followed.includes(this.chartMetricId)) this.chartMetricId = this.profile.followed[0];
       const storedAck = readStore("ack", {}, self);
       this.ackMap = storedAck && typeof storedAck === "object" && !Array.isArray(storedAck) ? storedAck : {};
@@ -945,9 +1000,12 @@
         this.hour = new Date().getHours();
         this.today = D.todayMeta();
         this.ackMap = readStore("ack", {}, this.ownerName);
+        this.syncProfilesForCurrentLine();
         this.$nextTick(() => this.renderAllCharts());
       };
       window.addEventListener("portal:page-change", this.pageChangeHandler);
+      // 首次进入 AI 主页：拉取服务端生效看板（个人修改 > 成员模板 > 权限组模板 > 内置默认）
+      this.syncProfilesForCurrentLine();
     },
     beforeUnmount() {
       clearTimeout(this._redrawTimer);
@@ -1100,6 +1158,76 @@
       },
 
       /* ===== 我的看板配置：保存、切换查看视角 ===== */
+      /* 服务端看板配置读写（网关自动带登录令牌）：GET 返回生效配置及来源，PUT 只允许写本人当前业务线的个人覆盖 */
+      async fetchServerProfile(ownerName, line) {
+        try {
+          const { response } = await fetchGateway("/v1/ai-home/profile?owner=" + encodeURIComponent(ownerName) + "&line=" + encodeURIComponent(D.normalizeLine(line)));
+          if (!response || !response.ok) return null;
+          const data = await response.json().catch(() => null);
+          return data && data.profile ? data : null;
+        } catch (error) { return null; }
+      },
+      async putServerProfile(line, profile) {
+        try {
+          const { response, error } = await fetchGateway("/v1/ai-home/profile", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ line: D.normalizeLine(line), profile: { followed: profile.followed, targets: profile.targets, rules: profile.rules } })
+          });
+          if (!response) return { ok: false, error: error === "timeout" ? "请求超时" : "无法连接分析网关" };
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) return { ok: false, error: data.error || "HTTP " + response.status };
+          return { ok: true, view: data };
+        } catch (error) { return { ok: false, error: "网络异常" }; }
+      },
+      readLocalProfileDraft(ownerName, line) {
+        const scope = D.normalizeLine(line);
+        return (scope !== D.ALL_LINES ? readProfileStore(profileStoreKey(ownerName, scope)) : null) || readProfileStore(profileStoreKey(ownerName));
+      },
+      /* 拉取当前业务线：当前查看成员（含自己）与可切换成员的生效配置。切换业务线/成员后旧请求作废，避免把过期结果写回。
+         旧版本留在本机的个人修改，在服务端尚无个人覆盖时自动迁移为个人配置，避免升级后丢失。 */
+      async syncProfilesForCurrentLine() {
+        if (!window.portalAuth?.token()) return;
+        const seq = (this._profileSeq || 0) + 1;
+        this._profileSeq = seq;
+        const line = this.businessLine;
+        const ownerName = this.ownerName;
+        const stale = () => seq !== this._profileSeq || line !== this.businessLine || ownerName !== this.ownerName;
+        let current = await this.fetchServerProfile(ownerName, line);
+        if (stale()) return;
+        if (current && current.source !== "personal" && ownerName === this.selfName && this.canEditCurrent) {
+          const local = this.readLocalProfileDraft(ownerName, line);
+          if (local) {
+            const seed = P.profileSeedFor(this.selfUser || loginUser());
+            const draft = P.sanitizeProfile(local, seed);
+            const migrated = await this.putServerProfile(line, draft);
+            if (stale()) return;
+            if (migrated.ok && migrated.view?.profile) current = migrated.view;
+          }
+        }
+        if (current?.profile) {
+          serverProfiles.set(profileCacheKey(ownerName, line), { profile: current.profile, source: current.source || "personal" });
+          this.refreshCurrentProfileFromCache();
+        }
+        const members = this.availableMembers || [];
+        const others = members.filter(user => user.name !== ownerName);
+        if (!others.length) { this.profileVersion += 1; return; }
+        const loaded = await Promise.all(others.map(user => this.fetchServerProfile(user.name, line).then(result => ({ name: user.name, result })).catch(() => null)));
+        if (stale()) return;
+        loaded.forEach(item => {
+          if (item?.result?.profile) serverProfiles.set(profileCacheKey(item.name, line), { profile: item.result.profile, source: item.result.source || "default" });
+        });
+        this.profileVersion += 1;
+      },
+      refreshCurrentProfileFromCache() {
+        const hit = cachedProfile(this.ownerName, this.businessLine);
+        if (!hit) return;
+        const seed = P.profileSeedFor(this.ownerUser || loginUser());
+        this.profile = P.sanitizeProfile(hit.profile, seed);
+        if (!this.profile.followed.includes(this.chartMetricId)) this.chartMetricId = this.profile.followed[0];
+        this.profileVersion += 1;
+        this.$nextTick(() => this.scheduleRedraw());
+      },
       persistProfile() {
         if (!this.canEditCurrent) return;
         const payload = {
@@ -1109,7 +1237,43 @@
           updatedAt: new Date().toISOString(),
           updatedBy: this.selfName
         };
-        try { localStorage.setItem(profileStoreKey(this.ownerName), JSON.stringify(payload)); } catch (error) { /* 无存储时忽略 */ }
+        try { localStorage.setItem(profileStoreKey(this.ownerName, this.businessLine), JSON.stringify(payload)); } catch (error) { /* 无存储时忽略 */ }
+        // 立即更新本地缓存，界面先按新配置展示；随后写入服务端个人覆盖（失败时保留本机修改并提示）
+        const owner = this.ownerName;
+        const line = this.businessLine;
+        serverProfiles.set(profileCacheKey(owner, line), { profile: P.sanitizeProfile(payload, P.profileSeedFor(this.selfUser || loginUser())), source: "personal" });
+        this.profileVersion += 1;
+        if (!window.portalAuth?.token()) return Promise.resolve(false);
+        return this.putServerProfile(line, payload).then(result => {
+          if (result.ok && result.view?.profile) {
+            serverProfiles.set(profileCacheKey(owner, line), { profile: result.view.profile, source: result.view.source || "personal" });
+            this.profileVersion += 1;
+            return true;
+          }
+          if (ep?.ElMessage) ep.ElMessage.warning("当前修改仅保存在本机：云端同步失败" + (result.error ? "（" + result.error + "）" : ""));
+          return false;
+        });
+      },
+      /** 切换 AI 工作台的业务线视角：每个业务线独立保存关注指标与达标配置，全部业务线使用基础配置 */
+      setBusinessLine(line) {
+        const next = D.normalizeLine(line);
+        if (next === this.businessLine) return;
+        this.businessLine = next;
+        this.drawerOpen = false;
+        this.followOpen = false;
+        this.aiOpen = false;
+        this.aiMessages = [];
+        this.aiInput = "";
+        this.aiContextMetricId = "";
+        (this._aiTimers || []).forEach(timer => clearTimeout(timer));
+        this._aiTimers = [];
+        this.profile = loadProfileFor(this.ownerName, this.ownerUser, this.businessLine);
+        if (!this.profile.followed.includes(this.chartMetricId)) this.chartMetricId = this.profile.followed[0];
+        this.chartErrors.drawer = false;
+        this.active = null;
+        this.profileVersion += 1;
+        this.syncProfilesForCurrentLine();
+        this.$nextTick(() => this.scheduleRedraw());
       },
       setViewer(name) {
         const target = name || this.selfName;
@@ -1127,11 +1291,13 @@
         this.aiContextMetricId = "";
         (this._aiTimers || []).forEach(timer => clearTimeout(timer));
         this._aiTimers = [];
-        this.profile = loadProfileFor(target, state.users.find(user => user.name === target) || loginUser());
+        this.profile = loadProfileFor(target, state.users.find(user => user.name === target) || loginUser(), this.businessLine);
         this.ackMap = readStore("ack", {}, target);
         if (!this.profile.followed.includes(this.chartMetricId)) this.chartMetricId = this.profile.followed[0];
         this.chartErrors.drawer = false;
         this.active = null;
+        this.profileVersion += 1;
+        this.syncProfilesForCurrentLine();
         this.$nextTick(() => this.scheduleRedraw());
       },
 
@@ -1238,7 +1404,8 @@
               profile: this.profile,
               ownerName: this.ownerName,
               contextMetricId: this.aiContextMetricId,
-              seed: P.profileSeedFor(this.ownerUser || this.selfUser)
+              seed: P.profileSeedFor(this.ownerUser || this.selfUser),
+              line: this.businessLine
             });
           } catch (error) {
             result = { ok: false, reply: "解析时出了点问题，可以换一种说法再试一次。" };

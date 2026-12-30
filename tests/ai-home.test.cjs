@@ -20,7 +20,10 @@ test("AI 主页是默认入口，工作台与灵犀智析仍保留", () => {
   assert.match(bridge, /const source = rawHash \|\| "#\/ai-home";/);
   assert.match(bridge, /getElementById\("aiHomeView"\)\?\.classList\.toggle\("hidden", page !== "AI 主页"\)/);
   assert.match(read("assets/portal/core.js"), /"AI 主页": "ai-home"/);
-  assert.match(read("assets/portal/core.js"), /if \(menu === "AI 主页" \|\| menu === "工作台"\) return true;/);
+  const core = read("assets/portal/core.js");
+  assert.match(core, /if \(menu === "工作台"\) return true;/, "工作台对所有人开放");
+  assert.match(core, /if \(menu === "AI 主页"\) return homeConfigSync\.ready \? homeConfigSync\.enabledFor\(me\) : true;/, "AI 主页按管理员配置的权限组启用范围显示");
+  assert.match(core, /if \(menu === "AI 看板配置"\) return homeConfigSync\.ready && homeConfigSync\.canManage;/, "AI 看板配置仅管理员可见");
   assert.match(read("assets/portal/page-head.js"), /"灵犀智析", "AI 主页", "工作台"/);
 });
 

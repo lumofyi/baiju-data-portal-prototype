@@ -32,7 +32,9 @@ test("工作台保留在侧栏、页签固定不可关闭、所有人可见", ()
   assert.match(bridge, /closable: page !== "数据看板" && page !== "工作台" && page !== "AI 主页"/);
   assert.match(bridge, /home: \{ default: "assets\/nav-home-default.svg", active: "assets\/nav-home-active.svg" \}/);
   assert.ok(fs.existsSync(path.join(root, "assets/nav-home-default.svg")) && fs.existsSync(path.join(root, "assets/nav-home-active.svg")));
-  assert.match(read("assets/portal/core.js"), /if \(menu === "AI 主页" \|\| menu === "工作台"\) return true;/);
+  const core = read("assets/portal/core.js");
+  assert.match(core, /if \(menu === "工作台"\) return true;/, "工作台所有人可见");
+  assert.match(core, /if \(menu === "AI 主页"\) return homeConfigSync\.ready \? homeConfigSync\.enabledFor\(me\) : true;/, "AI 主页按管理员配置的启用范围显示");
   assert.match(bridge, /getElementById\("homeView"\)\?\.classList\.toggle\("hidden", page !== "工作台"\)/);
 });
 

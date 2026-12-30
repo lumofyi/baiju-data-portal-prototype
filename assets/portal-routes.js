@@ -19,6 +19,7 @@
    */
   const ROUTES = [
     { page: "AI 主页", path: "/ai-home" },
+    { page: "AI 看板配置", path: "/ai/home-config" },
     { page: "工作台", path: "/home" },
     { page: "灵犀智析", path: "/analysis" },
     { page: "数据看板", path: "/dashboard" },

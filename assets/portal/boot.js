@@ -18,6 +18,7 @@
     orgSync,
     boardSync,
     catalogSync,
+    homeConfigSync,
     reportBatchSync,
     track,
     refreshTick,
@@ -27,7 +28,7 @@
 
 
   document.getElementById("portalApp").dataset.elementMigrated = "true";
-  document.querySelector(".page-head")?.classList.toggle("portal-vue-head-hidden", ["新增API","新建人群包","Quick BI 展示","配置权限","无权限","维表数据维护"].includes(currentPage.value));
+  document.querySelector(".page-head")?.classList.toggle("portal-vue-head-hidden", ["新增API","新建人群包","Quick BI 展示","配置权限","无权限","维表数据维护","AI 看板配置"].includes(currentPage.value));
   window.portalVueModuleApi = {
     refresh(page = bridge.getPage()) {
       ensurePageMounted(page);
@@ -44,7 +45,8 @@
     state,
     orgSync,
     boardSync,
-    catalogSync
+    catalogSync,
+    homeConfigSync
   };
   syncPrimaryAction();
   const initialPage = bridge.getPage();
@@ -58,5 +60,9 @@
     if (page !== "数据看板" && page !== "工作台") track.stopBoardVisit();
   });
   /* 首屏仅拉取鉴权/菜单与工作台卡片所需的轻量接口；catalog / knowledge / report-batches 改为按路由按需拉取 */
-  Promise.all([orgSync.load(), boardSync.load()]).finally(() => bridge.recheckRoute?.());
+  Promise.all([orgSync.load(), boardSync.load(), homeConfigSync.load()]).finally(() => {
+    // 没有明确地址的首屏按管理员配置的默认启动页打开；带地址的链接与刷新仍优先原地址
+    bridge.applyStartupDefault?.();
+    bridge.recheckRoute?.();
+  });
 })();

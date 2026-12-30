@@ -15,6 +15,64 @@
   const DEFAULT_FOLLOWED = ["spend", "roi", "orders", "cvr"];
   const MAX_FOLLOWED = 6;
 
+  /* 业务线视角：同一账号可在「全部业务线」汇总与各业务线之间切换，指标、问题、告警与渠道结构随之切换。
+     演示阶段使用固定的拆分系数；接入真实数据后由服务端按业务线返回各自的序列与目标。 */
+  const ALL_LINES = "全部业务线";
+  const BUSINESS_LINES = [ALL_LINES, "权益", "存量", "保险", "号卡"];
+  const LINE_PRESETS = {
+    "权益": {
+      weight: 0.34,
+      metrics: { spend: 0.34, roi: 1.08, orders: 0.31, cvr: 1.06, cac: 0.94, redeem: 1.04, complaint: 0.95, refund: 0.92 },
+      issues: ["roi-xinmeiti", "report-delay", "idle-boards"],
+      alerts: ["alert-roi", "alert-report", "alert-login"],
+      channels: [
+        { category: "权益业务", value: 2.05 },
+        { category: "新媒体", value: 1.42 },
+        { category: "CPA", value: 1.71 },
+        { category: "银行渠道", value: 1.88 }
+      ]
+    },
+    "存量": {
+      weight: 0.28,
+      metrics: { spend: 0.28, roi: 1.2, orders: 0.26, cvr: 0.97, cac: 0.92, redeem: 0.98, complaint: 0.9, refund: 1.02 },
+      issues: ["report-delay", "idle-boards"],
+      alerts: ["alert-report", "alert-login"],
+      channels: [
+        { category: "存量经营", value: 2.25 },
+        { category: "新媒体", value: 1.42 },
+        { category: "老客复购", value: 2.03 },
+        { category: "短信触达", value: 1.76 }
+      ]
+    },
+    "保险": {
+      weight: 0.13,
+      metrics: { spend: 0.13, roi: 0.95, orders: 0.15, cvr: 0.91, cac: 1.12, redeem: 1, complaint: 1.08, refund: 0.96 },
+      issues: ["report-delay"],
+      alerts: ["alert-report", "alert-login"],
+      channels: [
+        { category: "保险业务", value: 1.86 },
+        { category: "新媒体", value: 1.42 },
+        { category: "CPA", value: 1.71 },
+        { category: "短信触达", value: 1.76 }
+      ]
+    },
+    "号卡": {
+      weight: 0.25,
+      metrics: { spend: 0.25, roi: 1, orders: 0.28, cvr: 0.99, cac: 1.04, redeem: 0.88, complaint: 1.08, refund: 1.12 },
+      issues: ["roi-xinmeiti", "report-delay"],
+      alerts: ["alert-roi", "alert-report", "alert-login"],
+      channels: [
+        { category: "号卡业务", value: 2.02 },
+        { category: "新媒体", value: 1.42 },
+        { category: "CPA", value: 1.71 },
+        { category: "运营商渠道", value: 1.68 }
+      ]
+    }
+  };
+  function normalizeLine(line) {
+    return BUSINESS_LINES.indexOf(line) >= 0 ? line : ALL_LINES;
+  }
+
   const METRIC_DEFS = [
     {
       id: "spend",
@@ -373,10 +431,17 @@
   function buildMetric(def, overrides = {}) {
     const rules = RULE_OPTIONS[def.id] || [];
     const rule = rules.find(item => item.id === overrides.ruleId) || rules[0] || null;
-    const factor = rule && Number(rule.factor) ? Number(rule.factor) : 1;
+    const line = normalizeLine(overrides.line);
+    const preset = line !== ALL_LINES ? LINE_PRESETS[line] : null;
+    const lineFactor = preset && preset.metrics && Number(preset.metrics[def.id]) ? Number(preset.metrics[def.id]) : 1;
+    const factor = (rule && Number(rule.factor) ? Number(rule.factor) : 1) * lineFactor;
     const decimals = def.format === "int" ? 0 : 4;
     const series = factor === 1 ? def.series.slice() : def.series.map(value => Number((value * factor).toFixed(decimals)));
-    const merged = { ...def, target: overrides.target === undefined ? def.target : overrides.target };
+    let target = overrides.target === undefined ? def.target : overrides.target;
+    if (preset && target !== null && target !== undefined && def.agg === "sum") {
+      target = def.format === "int" ? Math.max(1, Math.round(target * preset.weight)) : Number((target * preset.weight).toFixed(2));
+    }
+    const merged = { ...def, target };
     const last7 = series.slice(-7);
     const prev7 = series.slice(-14, -7);
     const value = def.agg === "sum" ? sum(last7) : avg(last7);
@@ -389,10 +454,10 @@
       : status.tone === "warn" ? "var(--pv-ah-chart-warn)" : "var(--pv-ah-chart-main)";
     const kpiText = formatMetricValue(def, value);
     const prevText = formatMetricValue(def, prevValue);
-    const target = merged.target;
     const statusPart = target !== null && target !== undefined ? "，" + status.text : "";
     const rulePart = rules.length && rule && rule.id !== rules[0].id ? " 当前按「" + rule.label + "」口径计算。" : "";
-    const aiInsight = `${def.label} ${kpiText}，环比 ${deltaInfo.text}${statusPart}。${AI_COMMENTS[def.id] || ""}${rulePart}`;
+    const linePrefix = preset ? "【" + line + "】" : "";
+    const aiInsight = `${linePrefix}${def.label} ${kpiText}，环比 ${deltaInfo.text}${statusPart}。${AI_COMMENTS[def.id] || ""}${rulePart}`;
     return {
       ...def,
       series,
@@ -430,6 +495,10 @@
     { category: "CPA", value: 1.71, below: true, group: "低于目标" }
   ];
   const CHANNEL_ROI_TARGET = 2.1;
+  function channelsForLine(line) {
+    const preset = LINE_PRESETS[normalizeLine(line)];
+    return (preset && preset.channels ? preset.channels : CHANNEL_ROI).map(item => ({ ...item }));
+  }
 
   const ISSUES = [
     {
@@ -645,6 +714,12 @@
   ];
   const ALERT_MAP = {};
   ALERTS.forEach(alert => { ALERT_MAP[alert.id] = alert; });
+  /** 业务线视角下的问题 / 告警白名单；全部业务线保留完整列表 */
+  function lineScope(line) {
+    const preset = LINE_PRESETS[normalizeLine(line)];
+    if (!preset) return { issues: ISSUES.map(item => item.id), alerts: ALERTS.map(item => item.id) };
+    return { issues: preset.issues.slice(), alerts: preset.alerts.slice() };
+  }
 
   const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 
@@ -718,6 +793,10 @@
     SERIES_DAYS,
     DEFAULT_FOLLOWED,
     MAX_FOLLOWED,
+    ALL_LINES,
+    BUSINESS_LINES,
+    LINE_PRESETS,
+    normalizeLine,
     METRICS,
     METRIC_MAP,
     RULE_OPTIONS,
@@ -725,10 +804,12 @@
     resolveMetric,
     CHANNEL_ROI,
     CHANNEL_ROI_TARGET,
+    channelsForLine,
     ISSUES,
     ISSUE_MAP,
     ALERTS,
     ALERT_MAP,
+    lineScope,
     formatMetricValue,
     formatDelta,
     statusOf,

@@ -99,23 +99,24 @@
     return { followed, targets, rules };
   }
 
-  function metricsForProfile(profile) {
+  function metricsForProfile(profile, line) {
     const clean = sanitizeProfile(profile || {});
     return D.METRICS.map(base => D.resolveMetric(base.id, {
       ruleId: clean.rules[base.id],
-      target: Object.prototype.hasOwnProperty.call(clean.targets, base.id) ? clean.targets[base.id] : undefined
+      target: Object.prototype.hasOwnProperty.call(clean.targets, base.id) ? clean.targets[base.id] : undefined,
+      line: line || D.ALL_LINES
     })).filter(Boolean);
   }
 
-  function metricMapForProfile(profile) {
+  function metricMapForProfile(profile, line) {
     const map = {};
-    metricsForProfile(profile).forEach(metric => { map[metric.id] = metric; });
+    metricsForProfile(profile, line).forEach(metric => { map[metric.id] = metric; });
     return map;
   }
 
-  function followedMetricsForProfile(profile) {
+  function followedMetricsForProfile(profile, line) {
     const clean = sanitizeProfile(profile || {});
-    const map = metricMapForProfile(clean);
+    const map = metricMapForProfile(clean, line);
     return clean.followed.map(id => map[id]).filter(Boolean);
   }
 
@@ -205,9 +206,9 @@
   }
 
   /** 按个人看板（关注指标 / 口径 / 达标值）生成 AI 发现的问题 */
-  function issuesForProfile(profile) {
+  function issuesForProfile(profile, line) {
     const clean = sanitizeProfile(profile || {});
-    const metrics = metricMapForProfile(clean);
+    const metrics = metricMapForProfile(clean, line);
     const list = [];
     const roi = metrics.roi;
     if (clean.followed.indexOf("roi") >= 0 && roi && roi.status.tone !== "ok") list.push(D.ISSUE_MAP["roi-xinmeiti"]);
@@ -218,7 +219,12 @@
     attention.slice(0, 2).forEach(metric => { const issue = buildMetricIssue(metric); if (issue) list.push(issue); });
     if (list.length < 3) list.push(D.ISSUE_MAP["idle-boards"]);
     const rank = issue => issue.severity === "high" ? 0 : issue.severity === "medium" ? 1 : 2;
-    return list.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 3);
+    const ranked = list.slice().sort((a, b) => rank(a) - rank(b));
+    if (line && line !== D.ALL_LINES) {
+      const allowed = D.lineScope(line).issues;
+      return ranked.filter(item => item.dynamic || allowed.indexOf(item.id) >= 0).slice(0, 3);
+    }
+    return ranked.slice(0, 3);
   }
 
   /* ===== 自然语言解析：把「改达标值 / 改计算规则 / 增加、移除、替换指标」变成结构化变更 ===== */
@@ -572,9 +578,9 @@
     return "今天 " + String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
   }
 
-  function buildProposal(actions, profileBefore, profileAfter, ownerName, errors, now) {
-    const beforeMap = metricMapForProfile(profileBefore);
-    const afterMap = metricMapForProfile(profileAfter);
+  function buildProposal(actions, profileBefore, profileAfter, ownerName, errors, now, line) {
+    const beforeMap = metricMapForProfile(profileBefore, line);
+    const afterMap = metricMapForProfile(profileAfter, line);
     const changes = [];
     actions.forEach(action => {
       if (action.type === "target") {
@@ -701,7 +707,7 @@
       profile,
       ownerName: options.ownerName || "",
       contextMetricId: options.contextMetricId || "",
-      metricMap: metricMapForProfile(profile)
+      metricMap: metricMapForProfile(profile, options.line)
     };
     if (/(能做什么|怎么改|可以改什么|帮助|示例|怎么说)/.test(raw) && !TARGET_KEYWORDS.test(raw) && !RESET_RE.test(raw) && !/加上|添加|去掉|移除|换成|改成|改为/.test(raw)) {
       return {
@@ -730,7 +736,7 @@
       return { ok: false, reply: errors[0] || "我没太理解这句话，可以换一种说法再试一次。", suggestions: defaultSuggestions(ctx) };
     }
     const nextProfile = applyActions(profile, actions, seed);
-    const proposal = buildProposal(actions, profile, nextProfile, ctx.ownerName, errors, options.now);
+    const proposal = buildProposal(actions, profile, nextProfile, ctx.ownerName, errors, options.now, options.line);
     const reply = errors.length
       ? "我先按能理解的部分整理了修改预览；其余部分没听懂，可以再单独说一次。"
       : "我按你的说法查了指标定义，生成了下面的修改预览。确认无误后点击「应用到看板」即可生效。";

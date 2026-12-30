@@ -40,6 +40,7 @@ const { scopeTables, scopeRowsOf, isHidden, hiddenNamesOf, redactLines } = requi
 const { createFeedbackStore, RATINGS } = require("./feedback-store.cjs");
 const { validateImages, createImageStore, toContentParts } = require("./attachments.cjs");
 const { createOrgStore } = require("./org-store.cjs");
+const { createAiHomeStore } = require("./ai-home-config-store.cjs");
 const { createBoardStore } = require("./board-store.cjs");
 const { createEventStore } = require("./event-store.cjs");
 const { createCatalogStore } = require("./catalog-store.cjs");
@@ -1022,6 +1023,13 @@ const orgStore = createOrgStore({
   isActive: name => accountStore.isActive(name),
   tableNames: allTableNames,
   knownBoardGrants: () => boardStore.grantNames() // boardStore 在下面创建，调用时才取
+});
+/* AI 工作台配置：默认启动页、启用范围、按组/按人 + 业务线的看板模板，以及成员自己的覆盖 */
+const aiHomeStore = createAiHomeStore({
+  dataDir: DATA_DIR,
+  orgStore,
+  accounts: () => accountStore.names(),
+  isActive: name => accountStore.isActive(name)
 });
 /* 看板（列表 / 分类 / 收藏）与访问记录（埋点事件）：规则在 board-store / event-store，网关只做鉴权与转发 */
 const boardStore = createBoardStore({ dataDir: DATA_DIR, orgStore });
@@ -2648,8 +2656,8 @@ function isPublicApi(method, pathname) {
 
 /* 管理类接口：AI 中心（供应商、模型配置、Skill 管理）、表数据与权限的写操作，以及供应商明细读取 */
 function requiresAdmin(method, pathname) {
-  if (method === "GET") return pathname === "/v1/providers" || pathname === "/v1/model-config" || pathname === "/v1/usage/all" || pathname === "/v1/feedback" || pathname.startsWith("/v1/feedback/images/") || pathname === "/v1/accounts" || pathname === "/v1/audit" || pathname === "/v1/audit/context" || pathname === "/v1/table-fields";
-  return /^\/v1\/(providers|model-config|default-model|table-rows|permissions|quota|org|accounts|skills\/upload)(\/|$)/.test(pathname) || /^\/v1\/skills\/[^/]+\/config$/.test(pathname);
+  if (method === "GET") return pathname === "/v1/providers" || pathname === "/v1/model-config" || pathname === "/v1/usage/all" || pathname === "/v1/feedback" || pathname.startsWith("/v1/feedback/images/") || pathname === "/v1/accounts" || pathname === "/v1/audit" || pathname === "/v1/audit/context" || pathname === "/v1/table-fields" || pathname === "/v1/ai-home/config";
+  return /^\/v1\/(providers|model-config|default-model|table-rows|permissions|quota|org|accounts|skills\/upload|ai-home\/config)(\/|$)/.test(pathname) || /^\/v1\/skills\/[^/]+\/config$/.test(pathname);
 }
 
 async function handleRequest(req, res) {
@@ -3111,6 +3119,36 @@ async function handleRequest(req, res) {
     prunePermissionOverrides();
     appendAuditEntry({ type: "org-change", user: req.session.name, groups: Array.isArray(body.groups) ? body.groups.length : undefined });
     return sendJson(res, 200, orgView());
+  }
+
+  // AI 工作台：管理员配置默认启动页、AI 主页启用范围与看板模板；个人看板配置本人可读写
+  if (req.method === "GET" && url.pathname === "/v1/ai-home/bootstrap") {
+    return sendJson(res, 200, aiHomeStore.bootstrapFor(req.session.name));
+  }
+  if (req.method === "GET" && url.pathname === "/v1/ai-home/config") {
+    return sendJson(res, 200, aiHomeStore.configView());
+  }
+  if (req.method === "PUT" && url.pathname === "/v1/ai-home/config") {
+    const body = await readBody(req);
+    const outcome = aiHomeStore.saveConfig(body, req.session.name);
+    if (!outcome.ok) return sendJson(res, 400, { error: outcome.error });
+    appendAuditEntry({ type: "ai-home-config-change", user: req.session.name, defaultPage: outcome.config?.startup?.defaultPage });
+    return sendJson(res, 200, aiHomeStore.configView());
+  }
+  if (req.method === "GET" && url.pathname === "/v1/ai-home/profile") {
+    const owner = String(url.searchParams.get("owner") || req.session.name).trim();
+    const line = url.searchParams.get("line") || undefined;
+    if (!aiHomeStore.profileExists(owner)) return sendJson(res, 404, { error: "账号不存在" });
+    const view = aiHomeStore.profileFor(owner, line);
+    return sendJson(res, 200, { ...view, editable: owner === req.session.name });
+  }
+  if (req.method === "PUT" && url.pathname === "/v1/ai-home/profile") {
+    const body = await readBody(req);
+    if (body.owner && body.owner !== req.session.name) return sendJson(res, 403, { error: "只能修改自己的看板配置" });
+    const outcome = aiHomeStore.saveProfile(req.session.name, body.line, body.profile || body, req.session.name);
+    if (!outcome.ok) return sendJson(res, outcome.status || 400, { error: outcome.error });
+    appendAuditEntry({ type: "ai-home-profile-change", user: req.session.name, line: outcome.view.line });
+    return sendJson(res, 200, outcome.view);
   }
 
 

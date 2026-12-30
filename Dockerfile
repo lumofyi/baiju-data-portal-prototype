@@ -17,6 +17,7 @@ COPY scripts/catalog-store.cjs ./catalog-store.cjs
 COPY scripts/skill-config.cjs ./skill-config.cjs
 COPY scripts/report-batch-store.cjs ./report-batch-store.cjs
 COPY scripts/account-store.cjs ./account-store.cjs
+COPY scripts/ai-home-config-store.cjs ./ai-home-config-store.cjs
 COPY scripts/knowledge-store.cjs ./knowledge-store.cjs
 COPY scripts/join-engine.cjs ./join-engine.cjs
 COPY scripts/knowledge-tools.cjs ./knowledge-tools.cjs

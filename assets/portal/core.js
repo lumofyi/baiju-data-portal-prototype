@@ -107,6 +107,7 @@
     "知识库详情": "ai-knowledge-detail",
     "模型配置": "model-config",
     "AI 反馈": "ai-feedback",
+    "AI 看板配置": "ai-home-config",
     "访问记录": "operation-log",
     "业务线": "business-lines",
     "菜单管理": "menu-management",
@@ -123,7 +124,7 @@
   const mountedVms = new Map();
   const scriptLoadCache = new Map();
   const pageDataLoaded = new Set();
-  const ASSET_VER = "20261229d";
+  const ASSET_VER = "20261230b";
 
   /* 路由 → 非首屏 JS 依赖清单（按顺序加载；仅在多文件 Web 模式下动态拉取） */
   const PAGE_SCRIPTS = {
@@ -167,6 +168,7 @@
     "知识库详情": ["assets/portal/knowledge-md.js", "assets/portal/page-business-lines.js", "assets/portal/page-ai-knowledge-detail.js"],
     "模型配置": ["assets/portal/page-model-config.js"],
     "AI 反馈": ["assets/portal/page-ai-feedback.js"],
+    "AI 看板配置": ["assets/portal/page-ai-home-config.js"],
     "访问记录": ["assets/portal/page-ai-chat-log.js", "assets/portal/page-operation-log.js"],
     "业务线": ["assets/portal/page-business-lines.js"],
     "菜单管理": ["assets/portal/page-menu-management.js"],
@@ -794,8 +796,11 @@
     refreshTick.value;
     const me = loginUser();
     if (!me) return true;
-    // AI 主页与工作台是每个人的默认入口，不受菜单授权控制（指标卡与问题只展示与本人相关的数据）
-    if (menu === "AI 主页" || menu === "工作台") return true;
+    // 工作台是每个人的默认入口；AI 主页按管理员配置的启用范围（未配置或尚未拉到配置时默认开放）
+    if (menu === "工作台") return true;
+    if (menu === "AI 主页") return homeConfigSync.ready ? homeConfigSync.enabledFor(me) : true;
+    // AI 看板配置仅管理员可见；服务端还会再校验一次，普通用户直连接口会被拒绝
+    if (menu === "AI 看板配置") return homeConfigSync.ready && homeConfigSync.canManage;
     return effectiveViewMenus(me).has(menu);
   }
 
@@ -889,6 +894,51 @@
       return { error: controller.signal.aborted ? "timeout" : "offline" };
     } finally { clearTimeout(timer); }
   }
+  /* ===== AI 工作台默认启动与看板模板：服务端配置同步 =====
+     bootstrap 返回：当前账号的默认启动页、AI 主页是否对所属权限组开放、是否能管理「AI 看板配置」、本人所属组与角色。
+     管理页保存后调用 applyStartup 立即应用；普通用户只读取，不能改。 */
+  const homeConfigSync = {
+    ready: false, selfName: "", group: "", role: "user", canManage: false,
+    startup: { defaultPage: "AI 主页", enabledGroups: null },
+    async load() {
+      if (!window.portalAuth?.token()) return;
+      const { response } = await fetchGateway("/v1/ai-home/bootstrap");
+      if (!response || !response.ok) return;
+      try {
+        const data = await response.json();
+        this.startup = {
+          defaultPage: String(data.startup?.defaultPage || "AI 主页"),
+          enabledGroups: Array.isArray(data.startup?.enabledGroups) ? data.startup.enabledGroups.slice() : null
+        };
+        this.selfName = data.selfName || "";
+        this.group = data.group || "";
+        this.role = data.role || "user";
+        this.canManage = !!data.canManage;
+      } catch (error) { return; }
+      this.ready = true;
+      refreshTick.value += 1;
+      bridge.notifyDataChange();
+    },
+    /** 管理员保存启动配置后立即更新本页状态（不重新请求） */
+    applyStartup(startup) {
+      if (!startup || typeof startup !== "object") return;
+      this.startup = {
+        defaultPage: String(startup.defaultPage || "AI 主页"),
+        enabledGroups: Array.isArray(startup.enabledGroups) ? startup.enabledGroups.slice() : null
+      };
+      this.ready = true;
+      refreshTick.value += 1;
+    },
+    /** 某个成员所属权限组是否允许使用 AI 主页；null 表示未限制 */
+    enabledFor(user) {
+      if (!this.ready) return true;
+      const groups = this.startup?.enabledGroups;
+      if (!Array.isArray(groups)) return true;
+      const name = user?.name || "";
+      const group = name && name === this.selfName ? (this.group || groupOfUser(user)?.name || "") : (user?.group || "");
+      return groups.includes(group);
+    }
+  };
   /* lastError：最近一次取网关字段失败的原因（""、"timeout"、"failed" 网关有响应但不成功、"offline" 连不上） */
   const gatewayFields = reactive({ loaded: false, tables: {}, lastError: "" });
   let gatewayFieldsPending = null;
@@ -1088,6 +1138,7 @@
     ensurePageMounted,
     loadPageScripts,
     fetchGateway,
+    homeConfigSync,
     boardSync,
     catalogSync,
     reportBatchSync,
